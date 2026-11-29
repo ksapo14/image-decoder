@@ -12,7 +12,7 @@ typedef struct {
     uint8_t *pixels;
 } PGMImg;
 
-int *load_image(FILE *file);
+PGMImg *load_image(FILE *file);
 int *decode(PGMImg *image);
 
 #endif
