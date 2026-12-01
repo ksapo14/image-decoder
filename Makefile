@@ -1,5 +1,5 @@
 CC := gcc
-CFLAGS := -std=c17 -Wall -Wextra
+CFLAGS := -std=c17 -Wall -Wextra -g -pthread $(shell sdl2-config --cflags)
 
 SRCDIR := src
 INCDIR := include

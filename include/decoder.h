@@ -9,10 +9,17 @@ typedef struct {
     int width;
     int height;
     int maximum_g;
-    uint8_t *pixels;
+    uint32_t *pixels;
 } PGMImg;
 
+typedef struct {
+    PGMImg *image;
+    uint8_t *raw;
+    int start;
+    int end;
+} DecodePortion;
+
 PGMImg *load_image(FILE *file);
-int *decode(PGMImg *image);
+uint32_t *decode(PGMImg *image, int num_threads);
 
 #endif
