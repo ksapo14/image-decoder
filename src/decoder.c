@@ -100,18 +100,18 @@ uint32_t *decode(PGMImg *image, int num_threads) {
     return image->pixels;
 }
 
-int main() {
-    // open file with read byte 
-    FILE *file = fopen("./assets/strawberry_image.pgm", "rb");
+// int main() {
+//     // open file with read byte 
+//     FILE *file = fopen("./assets/strawberry_image.pgm", "rb");
 
-    PGMImg *image = load_image(file);
+//     PGMImg *image = load_image(file);
 
-    uint32_t *decoded = decode(image, 1);
+//     uint32_t *decoded = decode(image, 1);
 
-    printf("\n");
+//     printf("\n");
 
-    free(image);
-    free(decoded);
-    fclose(file);
-    return 0;
-}
+//     free(image);
+//     free(decoded);
+//     fclose(file);
+//     return 0;
+// }
