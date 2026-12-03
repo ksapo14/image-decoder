@@ -56,12 +56,14 @@ void *decode_portion(void *arg) {
     return NULL;
 }
 
-uint32_t *decode(PGMImg *image, int num_threads) {
+uint32_t *decode(PGMImg *image, FILE *file, int num_threads) {
     struct timespec start,end;
     clock_gettime(CLOCK_MONOTONIC, &start);
 
-    uint8_t *raw = malloc((image->width * image->height) * sizeof(uint8_t));
-    image->pixels = malloc((image->width * image->height) * sizeof(uint32_t));
+    uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
+    image->pixels = malloc((size_t) (image->width * image->height) * sizeof(uint32_t));
+
+    size_t bytes_read = fread(raw, 1, image->width * image->height, file);  
 
     pthread_t *threads = malloc(num_threads * sizeof(pthread_t));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
