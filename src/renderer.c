@@ -5,23 +5,16 @@
 #include "../include/renderer.h"
 #include "../include/decoder.h"
 
-int main() {
-    // open file with read byte 
-    FILE *file = fopen("./assets/strawberry_image.pgm", "rb");
-
-    PGMImg *image = load_image(file);
-
-    uint32_t *decoded = decode(image, file, 1);
-
+int render(PGMImg *image) {
     SDL_Init(SDL_INIT_VIDEO);
 
     SDL_Window *window = SDL_CreateWindow(
         "pgmview",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        image->width,
-        image->height,
-        SDL_WINDOW_SHOWN
+        (image->width < 1000) ? image->width : 1000 ,
+        (image->height < 600) ? image->height : 600,
+        SDL_WINDOW_RESIZABLE
     );
 
     SDL_Renderer *renderer = SDL_CreateRenderer(
@@ -45,9 +38,9 @@ int main() {
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
         uint8_t *row = (uint8_t *) pixels;
 
-        for (int y = 0; y < 600; y++) {
+        for (int y = 0; y < image->height; y++) {
             uint32_t *dst = (uint32_t *) row; // progress row by index * bytes progression
-            for (int x = 0; x < 600; x++) {
+            for (int x = 0; x < image->width; x++) {
                 dst[x] = image->pixels[(size_t) x + (size_t) y * (size_t) image->width];
             }
             row += pitch;
@@ -74,6 +67,24 @@ int main() {
     SDL_DestroyTexture(texture);
     SDL_DestroyWindow(window);
     SDL_Quit();
+
+    return 0;
+}
+
+int main() {
+    // open file with read byte 
+    FILE *file = fopen("./assets/1080pmountains.pgm", "rb");
+
+    PGMImg *image = load_image(file);
+
+    double time_decode = 0.0;
+    int steps = 0;
+    uint32_t *decoded = decode(image, file, 10, &time_decode, &steps);
+
+    fprintf(stdout, "Time: %fms\n", time_decode);
+    fprintf(stdout, "Steps: %d\n", steps);
+
+    render(image);
 
     free(image);
     free(decoded);

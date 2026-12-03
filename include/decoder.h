@@ -20,6 +20,6 @@ typedef struct {
 } DecodePortion;
 
 PGMImg *load_image(FILE *file);
-uint32_t *decode(PGMImg *image, FILE *file, int num_threads);
+uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, int *steps);
 
 #endif

@@ -56,9 +56,7 @@ void *decode_portion(void *arg) {
     return NULL;
 }
 
-uint32_t *decode(PGMImg *image, FILE *file, int num_threads) {
-    struct timespec start,end;
-    clock_gettime(CLOCK_MONOTONIC, &start);
+uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, int *steps) {
 
     uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
     image->pixels = malloc((size_t) (image->width * image->height) * sizeof(uint32_t));
@@ -71,6 +69,9 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads) {
     int split = (image->width * image->height) / num_threads; // evenly splitting image
     int remainder = (image->width * image->height) % num_threads;
     int space = 0; // space already decoded before going to start
+
+    struct timespec start,end;
+    clock_gettime(CLOCK_MONOTONIC, &start);
 
     for (int i = 0; i < num_threads; i++) {
         int len = split;
@@ -92,12 +93,19 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads) {
         pthread_join(threads[i], NULL);
     }
 
+    clock_gettime(CLOCK_MONOTONIC, &end);
+
     free(threads);
     free(portion);
     free(raw);
 
-    clock_gettime(CLOCK_MONOTONIC, &end);
-    fprintf(stdout, "Decoding took %fms", elapsed_ms(start,end));
+    *time_out = elapsed_ms(start,end);
+    
+    if (remainder) {
+        *steps = split+1;
+    } else {
+        *steps = split;
+    }
 
     return image->pixels;
 }
