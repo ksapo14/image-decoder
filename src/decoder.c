@@ -68,6 +68,7 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, i
 
     int split = (image->width * image->height) / num_threads; // evenly splitting image
     int remainder = (image->width * image->height) % num_threads;
+
     int space = 0; // space already decoded before going to start
 
     struct timespec start,end;
@@ -89,8 +90,14 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, i
         pthread_create(&threads[i], NULL, decode_portion, &portion[i]);
     }
 
+    // Method 1: Create in detached state
+    // Method 2: Create shared queue, before a thread exits, id on queue
+    // conter: increment on ender, decrement on leave, semifor.h, semwait + semfor
+    
     for (int i = 0; i < num_threads; i++) {
         pthread_join(threads[i], NULL);
+        // clock_gettime(CLOCK_MONOTONIC, &end);
+        // fprintf(stderr, "%d %f ", i, elapsed_ms(start,end));
     }
 
     clock_gettime(CLOCK_MONOTONIC, &end);

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <SDL2/SDL.h>
+#include <ctype.h>
 #include "../include/renderer.h"
 #include "../include/decoder.h"
 
@@ -34,8 +35,9 @@ int render(PGMImg *image) {
     void *pixels = NULL;
     int pitch = 0;
 
+    // interlacing
     // allocates pixels, assigns pitch
-    if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
+    if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) { // only one thread at a time right now
         uint8_t *row = (uint8_t *) pixels;
 
         for (int y = 0; y < image->height; y++) {
@@ -64,22 +66,41 @@ int render(PGMImg *image) {
     }
     
     SDL_DestroyRenderer(renderer);
-    SDL_DestroyTexture(texture);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
     return 0;
 }
 
-int main() {
+int main(int argc, char **argv) {
+    int num_threads = 0;
+    char imageurl[200];
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i],"-u")) {
+            if (strlen(argv[i+1]) < 200) {
+                strcpy(imageurl, argv[i+1]);
+            } else {
+                fprintf(stderr, "Invalid Argument For Tag -u");
+            }
+        } 
+        
+        if (strcmp(argv[i],"-t")) {
+            num_threads = atoi(argv[i+1]);
+            if (num_threads < 1) {
+                fprintf(stderr, "Invalid Argument For Tag -t");
+                exit(0);
+            }
+        }
+    }
+
     // open file with read byte 
-    FILE *file = fopen("./assets/1080pmountains.pgm", "rb");
+    FILE *file = fopen(imageurl ? imageurl : "../assets/1080pmountains.pgm", "rb");
 
     PGMImg *image = load_image(file);
 
     double time_decode = 0.0;
     int steps = 0;
-    uint32_t *decoded = decode(image, file, 10, &time_decode, &steps);
+    uint32_t *decoded = decode(image, file, 4, &time_decode, &steps);
 
     fprintf(stdout, "Time: %fms\n", time_decode);
     fprintf(stdout, "Steps: %d\n", steps);

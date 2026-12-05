@@ -2,7 +2,7 @@ CC := gcc
 INCDIR := include
 SRCDIR := src
 OBJDIR := objects
-TARGET := imgout
+TARGET := pgmview
 
 CFLAGS := -std=c17 -Wall -Wextra -g $(shell sdl2-config --cflags)
 LDFLAGS := -pthread
