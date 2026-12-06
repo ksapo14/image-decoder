@@ -77,6 +77,7 @@ printf 'RIFF\047\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000
 # good files
 shows "a normal pgm shows with its size" "Size: 728 x 410" -u assets/480pwaterfall.pgm
 shows "the image works without -u too" "Size: 728 x 410" assets/480pwaterfall.pgm
+shows "-v colors each thread's part" "Steps: 74620" assets/480pwaterfall.pgm -t 4 -v
 shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -t 8
 shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm

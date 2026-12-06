@@ -12,16 +12,18 @@ typedef struct {
     int fps;             // -f: frames per second for -s
     char sound[200];     // -a: a wav file to play with the frames (for videos)
     int bench;           // -b: time 1 to 16 threads instead of opening a window
+    int show_threads;    // -v: color each thread's part of the image differently
 } Options;
 
 void print_help(void) {
-    fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
+    fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b] [-v]\n");
     fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
     fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
     fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
     fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
     fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
     fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
+    fprintf(stdout, "  -v  colors each thread's part of the image differently, to see how it got split up\n");
     fprintf(stdout, "  -h  shows this\n");
     fprintf(stdout, "esc or q closes the window\n");
 }
@@ -34,6 +36,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
     opt->fps = 30;
     opt->sound[0] = '\0';
     opt->bench = 0;
+    opt->show_threads = 0;
 
     for (int i = 1; i < argc; i++) {
         // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
@@ -77,6 +80,8 @@ void read_arguments(int argc, char **argv, Options *opt) {
             i++;
         } else if (strcmp(argv[i],"-b") == 0) {
             opt->bench = 1;
+        } else if (strcmp(argv[i],"-v") == 0) {
+            opt->show_threads = 1;
         } else if (strcmp(argv[i],"-h") == 0) {
             print_help();
             exit(0);
@@ -98,6 +103,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
 int main(int argc, char **argv) {
     Options opt;
     read_arguments(argc, argv, &opt);
+    show_threads = opt.show_threads; // the decoder reads this
 
     // open file with read byte
     FILE *file = fopen(opt.imageurl[0] != '\0' ? opt.imageurl : "./assets/1080pmountains.pgm", "rb");

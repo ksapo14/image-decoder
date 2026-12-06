@@ -22,6 +22,7 @@ Run it from this folder, since the default image is `./assets/1080pmountains.pgm
 ./pgmview assets/480pwaterfall.pgm           # pick the image (or -u assets/480pwaterfall.pgm)
 ./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
 ./pgmview -u assets/4kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads and loading the file, no window
+./pgmview assets/1080pmountains.pgm -t 6 -v  # each thread's part of the image gets its own color
 ./pgmview -h                                 # all the options
 ```
 
@@ -29,6 +30,8 @@ It prints:
 - Size: the width and height, and the max gray value from the header
 - Time: how long the threads took to convert the pixels (not counting reading the file or setting up the memory)
 - Steps: the most pixels any one thread had to convert
+
+With `-v` every thread colors the pixels it converted (red, green, blue, yellow, cyan, pink, then around again), so you can see how the image got split up between them. It works with `-s` too.
 
 Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 

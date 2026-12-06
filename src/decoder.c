@@ -7,6 +7,8 @@
 #include <SDL.h> // for the threads, so the whole project uses SDL2
 #include <time.h>
 
+int show_threads = 0; // -v (main sets it)
+
 PGMImg *load_image(FILE *file) {
     // First two characters of header encoding_type
     PGMImg *image = malloc(sizeof(PGMImg));
@@ -55,6 +57,19 @@ PGMImg *load_image(FILE *file) {
     return image;
 }
 
+// -v: colors pixels from..to (already gray) with thread number thread's color, keeping how bright they are
+void tint_pixels(uint32_t *pixels, int from, int to, int thread) {
+    uint32_t colors[6] = { 0xFF6060, 0x60FF60, 0x6080FF, 0xFFE060, 0x60FFFF, 0xFF60FF }; // red, green, blue, yellow, cyan, pink
+    uint32_t color = colors[thread % 6];
+    for (int x = from; x < to; x++) {
+        uint32_t gray = pixels[x] & 0xFF;
+        uint32_t r = gray * ((color >> 16) & 0xFF) / 255;
+        uint32_t g = gray * ((color >> 8) & 0xFF) / 255;
+        uint32_t b = gray * (color & 0xFF) / 255;
+        pixels[x] = (0xFFu << 24) | (r << 16) | (g << 8) | b;
+    }
+}
+
 int decode_portion(void *arg) {
     DecodePortion *portion = (DecodePortion *) arg;
     uint8_t *pict = portion->raw;
@@ -82,6 +97,9 @@ int decode_portion(void *arg) {
             }
             // bit shifting for argb conversion from grayscale, distributing brightness across volor channels
             pixels[x] = (0xFFu << 24) | (px << 16) | (px << 8) | px; // u so the shift doesnt go into the sign bit of an int
+        }
+        if (portion->tint >= 0) { // -v: color this thread's part so you can see which thread did it
+            tint_pixels(pixels, i - y * width, row_end - y * width, portion->tint);
         }
         i = row_end;
     }
@@ -123,6 +141,7 @@ double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int
         portion[i].pitch = pitch;
         portion[i].start = space;
         portion[i].end = space + len;
+        portion[i].tint = show_threads ? i : -1;
 
         space += len;
 
