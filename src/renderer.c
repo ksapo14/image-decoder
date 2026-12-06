@@ -140,6 +140,9 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
     int quit = result; // skip the loop if decoding failed
     int frame = 1; // which frame of the folder is showing (with -s)
     Uint32 start_ticks = SDL_GetTicks(); // when frame 1 went up, every frame is timed from here
+    double frame_total = 0.0; // with -s: ms spent loading and drawing frames, to check one fits in 16.7 ms (60 fps)
+    double frame_slowest = 0.0;
+    int frames_timed = 0;
     while (quit == 0) {
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_QUIT) {
@@ -151,9 +154,11 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
             }
         }
 
+        Uint64 draw_start = SDL_GetPerformanceCounter(); // frames get timed without the waiting in between
         SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, texture, NULL, NULL);
         SDL_RenderPresent(renderer);
+        Uint64 draw_end = SDL_GetPerformanceCounter();
 
         if (folder[0] != '\0') {
             // playing a folder: wait until the next frame is due (by the clock, so it doesnt slowly fall behind),
@@ -163,6 +168,7 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
             if (now < due) {
                 SDL_Delay(due - now);
             }
+            Uint64 load_start = SDL_GetPerformanceCounter();
             frame++;
             if (load_frame(folder, frame, image, texture, num_threads) != 0) {
                 frame = 1;
@@ -173,11 +179,22 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
                     SDL_QueueAudio(audio, samples, length);
                 }
             }
+            // one frame = drawing it + loading the next one
+            double frame_ms = (draw_end - draw_start + SDL_GetPerformanceCounter() - load_start) * 1000.0 / SDL_GetPerformanceFrequency();
+            frame_total += frame_ms;
+            frames_timed++;
+            if (frame_ms > frame_slowest) {
+                frame_slowest = frame_ms;
+            }
         } else {
             SDL_Delay(16); // wait about one frame (60 fps) so this loop doesnt use a whole cpu core
         }
     }
     
+    if (frames_timed > 0) {
+        fprintf(stdout, "Frames: %d, %.3f ms each on average, slowest %.3f ms (has to be under 16.7 ms for 60 fps)\n", frames_timed, frame_total / frames_timed, frame_slowest);
+    }
+
     if (audio != 0) {
         SDL_CloseAudioDevice(audio);
     }

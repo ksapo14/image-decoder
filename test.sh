@@ -78,7 +78,7 @@ shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -
 shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm
 shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
-shows "-s plays a folder of frames" "Time:" -s test_files/frames -f 30
+shows "-s plays a folder of frames and times them" "Frames:" -s test_files/frames -f 30
 shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
 shows "-h prints the help" "usage" -h
 shows "-b times 1 to 16 threads and loading" "Load:" -b -u assets/480pwaterfall.pgm
