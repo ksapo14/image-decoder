@@ -5,7 +5,7 @@ all the stuff we tried and stuck to the wall. numbers are from a Mac with 18 cor
 ## How it works
 
 ```
-main (renderer.c) - reads the arguments
+main (main.c) - reads the arguments
   load_image - reads the header: P5, width, height, max gray
   render - makes a hidden window and an ARGB8888 texture
     decode - reads the pixels with one fread, then splits them across SDL threads.

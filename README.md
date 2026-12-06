@@ -91,5 +91,6 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 
 - `src/decoder.c`: `load_image` reads the header, `decode` reads the pixels and converts them on threads into the memory it's given
 - `src/decoder_utils.c`: `read_until` and `skip_comments` for reading the header, `elapsed_ms` for timing
-- `src/renderer.c`: `main` (the arguments) and `render` (makes the window and texture, decodes into the texture, shows it)
+- `src/main.c`: `main` reads the arguments and picks what to do
+- `src/renderer.c`: `render` (makes the window and texture, decodes into the texture, shows it)
 - `src/wav.c`: `load_wav` reads an uncompressed wav file (the "fmt " and "data" chunks) for `-a`
