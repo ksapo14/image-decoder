@@ -31,7 +31,7 @@ It prints:
 
 Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 
-Bad arguments, files that aren't P5 PGMs, files missing pixels, and images too big for memory print an error and exit with 1. Comment lines (starting with #) in the header are skipped.
+Bad arguments, files that aren't P5 PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped.
 
 ## Playing frames like a gif
 

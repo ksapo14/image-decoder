@@ -20,7 +20,7 @@ PGMImg *load_image(FILE *file) {
     fseek(file, 1, SEEK_CUR);
 
     skip_comments(file); // some programs (like gimp) put comment lines starting with # in the header
-    char *width_str = read_until(file, ' ');
+    char *width_str = read_word(file);
     int width_int = atoi(width_str);
 
     image->width = width_int;
@@ -28,7 +28,7 @@ PGMImg *load_image(FILE *file) {
     free(width_str);
 
     skip_comments(file);
-    char *height_str = read_until(file, '\n');
+    char *height_str = read_word(file);
     int height_int = atoi(height_str);
 
     image->height = height_int;

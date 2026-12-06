@@ -26,12 +26,29 @@ char *read_until(FILE *file, char symbol) {
     return output_str;
 }
 
-// skips any comment lines (they start with #) so the next read starts at a number
+// reads up to the next space, tab or newline, so a number can end either way
+// (the header can be all on one line like "P5 640 480 255" or split over a few lines)
+char *read_word(FILE *file) {
+    char *output_str = malloc(32 * sizeof(char)); // numbers in a header are short
+    int count = 0;
+    int c = fgetc(file);
+    while (c != EOF && c != ' ' && c != '\t' && c != '\n' && c != '\r' && count < 31) {
+        output_str[count] = (char) c;
+        count++;
+        c = fgetc(file);
+    }
+    output_str[count] = '\0';
+    return output_str;
+}
+
+// skips spaces, newlines and comment lines (they start with #) so the next read starts at a number
 void skip_comments(FILE *file) {
     int c = fgetc(file);
-    while (c == '#') {
-        while (c != '\n' && c != EOF) {
-            c = fgetc(file);
+    while (c == '#' || c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+        if (c == '#') {
+            while (c != '\n' && c != EOF) {
+                c = fgetc(file);
+            }
         }
         c = fgetc(file);
     }
