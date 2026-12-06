@@ -71,6 +71,8 @@ printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
 printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
 # a tiny wav: 8 bit, 1 channel, 8000 samples a second, 8 samples
 printf 'RIFF\054\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\100\037\000\000\001\000\010\000data\010\000\000\000\200\200\200\200\200\200\200\200' > test_files/beep.wav
+# the same but 24 bit, which our wav decoder doesnt do
+printf 'RIFF\047\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\300\135\000\000\003\000\030\000data\003\000\000\000\000\000\000' > test_files/deep.wav
 
 # good files
 shows "a normal pgm shows with its size" "Size: 728 x 410" -u assets/480pwaterfall.pgm
@@ -91,6 +93,7 @@ rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
 rejects "an unknown argument is rejected" -x
 rejects "-s with no frames is rejected" -s test_files/empty
 rejects "a sound that isnt a wav is rejected" -s test_files/frames -a test_files/notes.txt
+rejects "a 24 bit wav is rejected" -s test_files/frames -a test_files/deep.wav
 
 rm -rf test_files
 echo "$passed passed, $failed failed"

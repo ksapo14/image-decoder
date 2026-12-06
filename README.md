@@ -52,7 +52,7 @@ ffmpeg -i input.gif -vf format=gray frames/%05d.pgm
 
 ## Playing a video with sound
 
-A video is just frames plus a sound. `-a` plays a wav file with the frames, starting together and going back to the start together when the frames loop. Make the frames at the same fps you play them at, so they stay in step with the sound:
+A video is just frames plus a sound. `-a` plays a wav file with the frames, starting together and going back to the start together when the frames loop. The wav is read by our own decoder (`wav.c`, like the pgm one), so it has to be uncompressed 8 or 16 bit, which is what `make_frames.sh` makes. Make the frames at the same fps you play them at, so they stay in step with the sound:
 
 ```
 ./make_frames.sh video.mp4 30
@@ -92,3 +92,4 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 - `src/decoder.c`: `load_image` reads the header, `decode` reads the pixels and converts them on threads into the memory it's given
 - `src/decoder_utils.c`: `read_until` and `skip_comments` for reading the header, `elapsed_ms` for timing
 - `src/renderer.c`: `main` (the arguments) and `render` (makes the window and texture, decodes into the texture, shows it)
+- `src/wav.c`: `load_wav` reads an uncompressed wav file (the "fmt " and "data" chunks) for `-a`

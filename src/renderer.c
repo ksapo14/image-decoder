@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include "../include/renderer.h"
 #include "../include/decoder.h"
+#include "../include/wav.h"
 
 // loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
 // returns 1 if that frame isnt there, is broken, or isnt the same size as the first frame
@@ -106,17 +107,26 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
         result = 1;
     }
 
-    // -a: load the wav and open the sound card. only when theres a sound, so a computer
-    // with no sound card can still show images
-    SDL_AudioSpec spec;
-    Uint8 *samples = NULL;
-    Uint32 length = 0;
+    // -a: decode the wav with our own decoder (wav.c) and open the sound card. only when theres a sound,
+    // so a computer with no sound card can still show images
+    WavSound *wav = NULL;
     SDL_AudioDeviceID audio = 0;
     if (result == 0 && sound[0] != '\0') {
-        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0 || SDL_LoadWAV(sound, &spec, &samples, &length) == NULL) {
-            fprintf(stderr, "Could Not Load Sound: %s\n", SDL_GetError());
+        wav = load_wav(sound);
+        if (wav == NULL) {
+            fprintf(stderr, "Could Not Load Sound (it has to be an uncompressed 8 or 16 bit wav)\n");
+            result = 1;
+        } else if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+            fprintf(stderr, "Could Not Open Sound: %s\n", SDL_GetError());
             result = 1;
         } else {
+            // tell SDL what kind of sound it is
+            SDL_AudioSpec spec;
+            SDL_zero(spec);
+            spec.freq = wav->rate;
+            spec.format = (wav->bits == 8) ? AUDIO_U8 : AUDIO_S16LSB; // 8 bit wavs are unsigned, 16 bit ones are signed
+            spec.channels = wav->channels;
+            spec.samples = 4096;
             spec.callback = NULL; // we give it all the samples at once with SDL_QueueAudio instead
             audio = SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0);
             if (audio == 0) {
@@ -131,7 +141,7 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
         fprintf(stdout, "Steps: %d\n", steps);
         SDL_ShowWindow(window);
         if (audio != 0) { // start the sound at the same time as the first frame
-            SDL_QueueAudio(audio, samples, length);
+            SDL_QueueAudio(audio, wav->samples, wav->length);
             SDL_PauseAudioDevice(audio, 0);
         }
     }
@@ -176,7 +186,7 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
                 load_frame(folder, frame, image, texture, num_threads);
                 if (audio != 0) { // and start the sound over with it
                     SDL_ClearQueuedAudio(audio);
-                    SDL_QueueAudio(audio, samples, length);
+                    SDL_QueueAudio(audio, wav->samples, wav->length);
                 }
             }
             // one frame = drawing it + loading the next one
@@ -198,8 +208,8 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
     if (audio != 0) {
         SDL_CloseAudioDevice(audio);
     }
-    if (samples != NULL) {
-        SDL_FreeWAV(samples);
+    if (wav != NULL) {
+        free_wav(wav);
     }
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
