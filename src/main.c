@@ -55,8 +55,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i],"-b") == 0) {
             bench = 1;
         } else if (strcmp(argv[i],"-h") == 0) {
-            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
-            fprintf(stdout, "  -u  the image to show (default ./assets/1080pmountains.pgm)\n");
+            fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
+            fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
             fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
             fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
             fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
@@ -65,6 +65,8 @@ int main(int argc, char **argv) {
             fprintf(stdout, "  -h  shows this\n");
             fprintf(stdout, "esc or q closes the window\n");
             exit(0);
+        } else if (argv[i][0] != '-' && imageurl[0] == '\0' && strlen(argv[i]) < 200) {
+            strcpy(imageurl, argv[i]); // the image can also be given on its own, like ./pgmview picture.pgm
         } else {
             fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
             exit(1);
