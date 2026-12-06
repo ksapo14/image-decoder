@@ -63,17 +63,17 @@ A video is just frames plus a sound. `-a` plays a wav file with the frames, star
 
 ## Results
 
-Average time to decode one image with `-b` (20 runs each, best of 3) on a Mac with 18 cores:
+Average time to decode one image with `-b` (20 runs each, best of 5) on a Mac with 18 cores, using SDL2 threads:
 
 | image | 1 thread | 2 threads | 4 threads | 8 threads | 16 threads |
 |---|---|---|---|---|---|
-| 642 x 350 | 0.062 ms | 0.053 ms | 0.051 ms | 0.076 ms | 0.140 ms |
-| 728 x 410 | 0.068 ms | 0.049 ms | 0.046 ms | 0.073 ms | 0.140 ms |
-| 1280 x 720 | 0.166 ms | 0.105 ms | 0.071 ms | 0.091 ms | 0.113 ms |
-| 1920 x 1080 | 0.347 ms | 0.199 ms | 0.119 ms | 0.136 ms | 0.165 ms |
-| 7680 x 4320 | 5.379 ms | 2.771 ms | 1.440 ms | 1.093 ms | 0.832 ms |
+| 642 x 350 | 0.076 ms | 0.052 ms | 0.058 ms | 0.083 ms | 0.121 ms |
+| 728 x 410 | 0.080 ms | 0.055 ms | 0.059 ms | 0.081 ms | 0.132 ms |
+| 1280 x 720 | 0.180 ms | 0.108 ms | 0.081 ms | 0.104 ms | 0.136 ms |
+| 1920 x 1080 | 0.361 ms | 0.198 ms | 0.125 ms | 0.139 ms | 0.154 ms |
+| 7680 x 4320 | 5.319 ms | 2.763 ms | 1.441 ms | 1.095 ms | 0.784 ms |
 
-The 8K image gets about 6.5 times faster with 16 threads. The small ones are fastest around 4 threads and get slower after that, because starting a thread takes about as long as converting a small image.
+The 8K image gets about 6.8 times faster with 16 threads. The small ones are fastest around 2 to 4 threads and get slower after that, because starting a thread takes about as long as converting a small image.
 
 ## Assets
 

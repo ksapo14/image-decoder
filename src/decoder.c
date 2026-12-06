@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include <pthread.h>
+#include <SDL.h> // for the threads, so the whole project uses SDL2
 #include <time.h>
 
 PGMImg *load_image(FILE *file) {
@@ -55,7 +55,7 @@ PGMImg *load_image(FILE *file) {
     return image;
 }
 
-void *decode_portion(void *arg) {
+int decode_portion(void *arg) {
     DecodePortion *portion = (DecodePortion *) arg;
     uint8_t *pict = portion->raw;
     int width = portion->image->width;
@@ -85,7 +85,7 @@ void *decode_portion(void *arg) {
         }
         i = row_end;
     }
-    return NULL;
+    return 0;
 }
 
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
@@ -102,7 +102,7 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
         return 1;
     }
 
-    pthread_t *threads = malloc(num_threads * sizeof(pthread_t));
+    SDL_Thread **threads = malloc(num_threads * sizeof(SDL_Thread *));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
 
     int split = (image->width * image->height) / num_threads; // evenly splitting image
@@ -135,7 +135,10 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
 
         space += len;
 
-        pthread_create(&threads[i], NULL, decode_portion, &portion[i]);
+        threads[i] = SDL_CreateThread(decode_portion, "decode", &portion[i]);
+        if (threads[i] == NULL) { // couldnt start a thread, so just do this part here instead
+            decode_portion(&portion[i]);
+        }
     }
 
     // Method 1: Create in detached state
@@ -143,7 +146,7 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     // conter: increment on ender, decrement on leave, semifor.h, semwait + semfor
     
     for (int i = 0; i < num_threads; i++) {
-        pthread_join(threads[i], NULL);
+        SDL_WaitThread(threads[i], NULL); // does nothing for a thread that never started
         // clock_gettime(CLOCK_MONOTONIC, &end);
         // fprintf(stderr, "%d %f ", i, elapsed_ms(start,end));
     }
