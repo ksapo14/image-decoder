@@ -28,7 +28,7 @@ It prints:
 - Time: how long the threads took to convert the pixels (not counting reading the file or setting up the memory)
 - Steps: the most pixels any one thread had to convert
 
-Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600) and keeps the picture's shape when you resize it. Close the window to quit.
+Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 
 Bad arguments, files that aren't P5 PGMs, files missing pixels, and images too big for memory print an error and exit with 1. Comment lines (starting with #) in the header are skipped.
 

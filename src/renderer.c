@@ -120,6 +120,10 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
             if (event.type == SDL_QUIT) {
                 quit = 1;
             }
+            // esc or q closes the window too
+            if (event.type == SDL_KEYDOWN && (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_q)) {
+                quit = 1;
+            }
         }
 
         SDL_RenderClear(renderer);
@@ -191,6 +195,7 @@ int main(int argc, char **argv) {
             fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
             fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
             fprintf(stdout, "  -h  shows this\n");
+            fprintf(stdout, "esc or q closes the window\n");
             exit(0);
         } else {
             fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
