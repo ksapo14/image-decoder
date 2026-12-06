@@ -50,6 +50,17 @@ mkdir frames
 ffmpeg -i input.gif -vf format=gray frames/%05d.pgm
 ```
 
+## Playing a video with sound
+
+A video is just frames plus a sound. `-a` plays a wav file with the frames, starting together and going back to the start together when the frames loop. Make the frames at the same fps you play them at, so they stay in step with the sound:
+
+```
+mkdir frames
+ffmpeg -i video.mp4 -vf "fps=30,format=gray" frames/%05d.pgm
+ffmpeg -i video.mp4 -vn frames/sound.wav
+./pgmview -s frames -f 30 -a frames/sound.wav
+```
+
 ## Results
 
 Average time to decode one image with `-b` (20 runs each, best of 3) on a Mac with 18 cores:

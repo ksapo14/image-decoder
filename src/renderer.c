@@ -36,7 +36,7 @@ int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int
     return result;
 }
 
-int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
+int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, char *sound) {
     SDL_Init(SDL_INIT_VIDEO);
 
     // start the window at the image size, shrunk to fit in 1000 x 600 but with the same shape as the image
@@ -106,10 +106,34 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
         result = 1;
     }
 
+    // -a: load the wav and open the sound card. only when theres a sound, so a computer
+    // with no sound card can still show images
+    SDL_AudioSpec spec;
+    Uint8 *samples = NULL;
+    Uint32 length = 0;
+    SDL_AudioDeviceID audio = 0;
+    if (result == 0 && sound[0] != '\0') {
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0 || SDL_LoadWAV(sound, &spec, &samples, &length) == NULL) {
+            fprintf(stderr, "Could Not Load Sound: %s\n", SDL_GetError());
+            result = 1;
+        } else {
+            spec.callback = NULL; // we give it all the samples at once with SDL_QueueAudio instead
+            audio = SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0);
+            if (audio == 0) {
+                fprintf(stderr, "Could Not Open Sound: %s\n", SDL_GetError());
+                result = 1;
+            }
+        }
+    }
+
     if (result == 0) {
         fprintf(stdout, "Time: %fms\n", time_decode);
         fprintf(stdout, "Steps: %d\n", steps);
         SDL_ShowWindow(window);
+        if (audio != 0) { // start the sound at the same time as the first frame
+            SDL_QueueAudio(audio, samples, length);
+            SDL_PauseAudioDevice(audio, 0);
+        }
     }
 
     SDL_Event event;
@@ -144,12 +168,22 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
                 frame = 1;
                 start_ticks = SDL_GetTicks();
                 load_frame(folder, frame, image, texture, num_threads);
+                if (audio != 0) { // and start the sound over with it
+                    SDL_ClearQueuedAudio(audio);
+                    SDL_QueueAudio(audio, samples, length);
+                }
             }
         } else {
             SDL_Delay(16); // wait about one frame (60 fps) so this loop doesnt use a whole cpu core
         }
     }
     
+    if (audio != 0) {
+        SDL_CloseAudioDevice(audio);
+    }
+    if (samples != NULL) {
+        SDL_FreeWAV(samples);
+    }
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
@@ -163,6 +197,7 @@ int main(int argc, char **argv) {
     char imageurl[200] = ""; // empty means use the default image
     char folder[180] = ""; // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
     int fps = 30; // -f: frames per second for -s
+    char sound[200] = ""; // -a: a wav file to play with the frames (for videos)
     int bench = 0; // -b: time 1 to 16 threads instead of opening a window
     for (int i = 1; i < argc; i++) {
         // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
@@ -196,14 +231,23 @@ int main(int argc, char **argv) {
                 exit(1);
             }
             i++;
+        } else if (strcmp(argv[i],"-a") == 0 && i + 1 < argc) {
+            if (strlen(argv[i+1]) < 200) {
+                strcpy(sound, argv[i+1]);
+            } else {
+                fprintf(stderr, "Invalid Argument For Tag -a\n");
+                exit(1);
+            }
+            i++;
         } else if (strcmp(argv[i],"-b") == 0) {
             bench = 1;
         } else if (strcmp(argv[i],"-h") == 0) {
-            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps] [-b]\n");
+            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
             fprintf(stdout, "  -u  the image to show (default ./assets/1080pmountains.pgm)\n");
             fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
             fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
             fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
+            fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
             fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
             fprintf(stdout, "  -h  shows this\n");
             fprintf(stdout, "esc or q closes the window\n");
@@ -241,7 +285,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
         }
     } else {
-        result = render(image, file, num_threads, folder, fps); // decodes into the window's texture and shows it, 1 if something failed
+        result = render(image, file, num_threads, folder, fps, sound); // decodes into the window's texture and shows it, 1 if something failed
     }
 
     free(image);

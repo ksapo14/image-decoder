@@ -3,6 +3,7 @@
 # usage: make && ./test.sh
 
 export SDL_VIDEODRIVER=dummy # so no windows pop up while testing
+export SDL_AUDIODRIVER=dummy # and no sound plays
 passed=0
 failed=0
 
@@ -68,6 +69,8 @@ printf 'P5\n4 4\n255\n\000\000\000' > test_files/short.pgm
 printf 'this is not a picture\n' > test_files/notes.txt
 printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
 printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
+# a tiny wav: 8 bit, 1 channel, 8000 samples a second, 8 samples
+printf 'RIFF\054\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\100\037\000\000\001\000\010\000data\010\000\000\000\200\200\200\200\200\200\200\200' > test_files/beep.wav
 
 # good files
 shows "a normal pgm shows with its size" "Size: 728 x 410" -u assets/480pwaterfall.pgm
@@ -76,6 +79,7 @@ shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm
 shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
 shows "-s plays a folder of frames" "Time:" -s test_files/frames -f 30
+shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
 shows "-h prints the help" "usage" -h
 shows "-b times 1 to 16 threads" "speedup" -b -u assets/480pwaterfall.pgm
 
@@ -86,6 +90,7 @@ rejects "a missing file is rejected" -u test_files/nothere.pgm
 rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
 rejects "an unknown argument is rejected" -x
 rejects "-s with no frames is rejected" -s test_files/empty
+rejects "a sound that isnt a wav is rejected" -s test_files/frames -a test_files/notes.txt
 
 rm -rf test_files
 echo "$passed passed, $failed failed"
