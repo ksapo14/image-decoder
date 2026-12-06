@@ -19,6 +19,7 @@ PGMImg *load_image(FILE *file) {
 
     fseek(file, 1, SEEK_CUR);
 
+    skip_comments(file); // some programs (like gimp) put comment lines starting with # in the header
     char *width_str = read_until(file, ' ');
     int width_int = atoi(width_str);
 
@@ -26,6 +27,7 @@ PGMImg *load_image(FILE *file) {
 
     free(width_str);
 
+    skip_comments(file);
     char *height_str = read_until(file, '\n');
     int height_int = atoi(height_str);
 
@@ -33,6 +35,7 @@ PGMImg *load_image(FILE *file) {
 
     free(height_str);
 
+    skip_comments(file);
     char *maximim_g_str = read_until(file, '\n');
     int maximim_g_int = atoi(maximim_g_str);
 
@@ -40,28 +43,64 @@ PGMImg *load_image(FILE *file) {
 
     free(maximim_g_str);
 
+    // only binary pgm (P5) with one byte per pixel works, anything else is a broken or different file
+    // 16384 is the biggest texture most gpus take, and it keeps width * height small enough for an int
+    if (strcmp(image->encoding_type, "P5") != 0 || image->width < 1 || image->height < 1
+        || image->width > 16384 || image->height > 16384
+        || image->maximum_g < 1 || image->maximum_g > 255) {
+        free(image);
+        return NULL;
+    }
+
     return image;
 }
 
 void *decode_portion(void *arg) {
     DecodePortion *portion = (DecodePortion *) arg;
-    uint32_t *pixels = portion->image->pixels;
     uint8_t *pict = portion->raw;
+    int width = portion->image->width;
 
-    for (int i = portion->start; i < portion->end; i++) {
-        uint32_t px = pict[i];
-        // bit shifting for argb conversion from grayscale, distributing brightness across volor channels
-        pixels[i] = (0xFF << 24) | (px << 16) | (px << 8) | px;
+    // start and end count pixels from the top left, so go one row at a time (or the part of a row this thread has)
+    // because rows in out are pitch bytes apart. a plain loop over each row also lets the compiler speed it up
+    int i = portion->start;
+    while (i < portion->end) {
+        int y = i / width;
+        int row_end = (y + 1) * width;
+        if (row_end > portion->end) {
+            row_end = portion->end;
+        }
+        uint8_t *gray = pict + (size_t) y * width;
+        uint32_t *pixels = (uint32_t *) (portion->out + (size_t) y * portion->pitch);
+
+        for (int x = i - y * width; x < row_end - y * width; x++) {
+            uint32_t px = gray[x];
+            if (portion->image->maximum_g != 255) { // stretch 0..maximum_g to 0..255 so dark files still use the full range
+                px = px * 255 / portion->image->maximum_g;
+                if (px > 255) {
+                    px = 255; // pixel was brighter than maximum_g, so just make it white
+                }
+            }
+            // bit shifting for argb conversion from grayscale, distributing brightness across volor channels
+            pixels[x] = (0xFFu << 24) | (px << 16) | (px << 8) | px; // u so the shift doesnt go into the sign bit of an int
+        }
+        i = row_end;
     }
     return NULL;
 }
 
-uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, int *steps) {
+int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
 
     uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
-    image->pixels = malloc((size_t) (image->width * image->height) * sizeof(uint32_t));
+    if (raw == NULL) { // not enough memory for an image this big
+        return 1;
+    }
 
     size_t bytes_read = fread(raw, 1, image->width * image->height, file);  
+
+    if (bytes_read != (size_t) (image->width * image->height)) { // file ended before all the pixels
+        free(raw);
+        return 1;
+    }
 
     pthread_t *threads = malloc(num_threads * sizeof(pthread_t));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
@@ -70,6 +109,13 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, i
     int remainder = (image->width * image->height) % num_threads;
 
     int space = 0; // space already decoded before going to start
+
+    // touch out once before timing. the first write to each page of the texture's memory is slow (the os has to set it up)
+    // and with lots of threads they all wait on that, so this keeps Time about the conversion only.
+    // row by row so we only write the image's part of each row, not past the end of the texture's memory
+    for (int y = 0; y < image->height; y++) {
+        memset((uint8_t *) out + (size_t) y * pitch, 0, (size_t) image->width * sizeof(uint32_t));
+    }
 
     struct timespec start,end;
     clock_gettime(CLOCK_MONOTONIC, &start);
@@ -82,6 +128,8 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, i
         
         portion[i].image = image;
         portion[i].raw = raw;
+        portion[i].out = (uint8_t *) out;
+        portion[i].pitch = pitch;
         portion[i].start = space;
         portion[i].end = space + len;
 
@@ -114,7 +162,7 @@ uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, i
         *steps = split;
     }
 
-    return image->pixels;
+    return 0;
 }
 
 // int main() {

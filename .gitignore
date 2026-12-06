@@ -1,0 +1,4 @@
+# build files, make creates these so they dont need to be in git
+objects/
+pgmview
+imgout

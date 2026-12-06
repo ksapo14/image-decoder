@@ -9,17 +9,18 @@ typedef struct {
     int width;
     int height;
     int maximum_g;
-    uint32_t *pixels;
 } PGMImg;
 
 typedef struct {
     PGMImg *image;
     uint8_t *raw;
+    uint8_t *out; // where the color pixels go (the texture's memory)
+    int pitch;    // bytes in one row of out, can be more than width * 4
     int start;
     int end;
 } DecodePortion;
 
-PGMImg *load_image(FILE *file);
-uint32_t *decode(PGMImg *image, FILE *file, int num_threads, double *time_out, int *steps);
+PGMImg *load_image(FILE *file); // NULL if the file isnt a P5 pgm
+int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps); // 1 if pixels are missing or theres not enough memory
 
 #endif

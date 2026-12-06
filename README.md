@@ -1,1 +1,62 @@
 # image-decoder
+
+Reads grayscale PGM images (binary P5) with our own decoder, converts the pixels to color on multiple threads straight into the window's texture, and shows the image in an SDL2 window.
+
+## Building
+
+You need gcc, make and SDL2.
+
+- Linux: `sudo apt install libsdl2-dev`
+- Mac: `brew install sdl2` (installs sdl2-compat, which works the same)
+
+Then run `make` in this folder. It builds `./pgmview`. `make clean` deletes the build files.
+
+## Running
+
+Run it from this folder, since the default image is `./assets/1080pmountains.pgm`.
+
+```
+./pgmview                                    # default image, 4 threads
+./pgmview -u assets/480pwaterfall.pgm        # pick the image
+./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
+```
+
+It prints:
+- Time: how long the threads took to convert the pixels (not counting reading the file or setting up the memory)
+- Steps: the most pixels any one thread had to convert
+
+Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600) and keeps the picture's shape when you resize it. Close the window to quit.
+
+Bad arguments, files that aren't P5 PGMs, files missing pixels, and images too big for memory print an error and exit with 1. Comment lines (starting with #) in the header are skipped.
+
+## Playing frames like a gif
+
+`-s` plays a folder of numbered frames (`00001.pgm`, `00002.pgm`, ...) in order and goes back to the first after the last one, like a gif. `-f` sets the frames per second (1 to 60, default 30). Every frame has to be the same size as the first.
+
+```
+./pgmview -s frames            # 30 fps
+./pgmview -s frames -f 12 -t 4 # 12 fps, 4 threads per frame
+```
+
+To make frames from a gif or a video (needs ffmpeg):
+
+```
+mkdir frames
+ffmpeg -i input.gif -vf format=gray frames/%05d.pgm
+```
+
+## Assets
+
+| file | size |
+|---|---|
+| 480pstrawberry_image.pgm | 642 x 350 |
+| 480pwaterfall.pgm | 728 x 410 |
+| 720pnaturebg.pgm | 1280 x 720 |
+| 1080pmountains.pgm | 1920 x 1080 |
+| 4kscene.pgm | 7680 x 4320 (this one is actually 8K) |
+
+## Files
+
+- `src/decoder.c`: `load_image` reads the header, `decode` reads the pixels and converts them on threads into the memory it's given
+- `src/decoder_utils.c`: `read_until` and `skip_comments` for reading the header, `elapsed_ms` for timing
+- `src/renderer.c`: `main` (the arguments) and `render` (makes the window and texture, decodes into the texture, shows it)

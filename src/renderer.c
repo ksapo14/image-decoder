@@ -1,27 +1,69 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdint.h>
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #include <ctype.h>
 #include "../include/renderer.h"
 #include "../include/decoder.h"
 
-int render(PGMImg *image) {
+// loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
+// returns 1 if that frame isnt there, is broken, or isnt the same size as the first frame
+int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
+    char path[220];
+    snprintf(path, sizeof(path), "%s/%05d.pgm", folder, frame);
+
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        return 1;
+    }
+
+    int result = 1;
+    PGMImg *image = load_image(file);
+    if (image != NULL && image->width == first->width && image->height == first->height) {
+        void *pixels = NULL;
+        int pitch = 0;
+        double time_decode = 0.0;
+        int steps = 0;
+        if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
+            result = decode(image, file, pixels, pitch, num_threads, &time_decode, &steps);
+            SDL_UnlockTexture(texture);
+        }
+    }
+
+    free(image);
+    fclose(file);
+    return result;
+}
+
+int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
     SDL_Init(SDL_INIT_VIDEO);
+
+    // start the window at the image size, shrunk to fit in 1000 x 600 but with the same shape as the image
+    int window_w = image->width;
+    int window_h = image->height;
+    if (window_w > 1000) {
+        window_h = window_h * 1000 / window_w;
+        window_w = 1000;
+    }
+    if (window_h > 600) {
+        window_w = window_w * 600 / window_h;
+        window_h = 600;
+    }
 
     SDL_Window *window = SDL_CreateWindow(
         "pgmview",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        (image->width < 1000) ? image->width : 1000 ,
-        (image->height < 600) ? image->height : 600,
-        SDL_WINDOW_RESIZABLE
+        window_w,
+        window_h,
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN // hidden until the image is decoded, so a bad file never flashes a window
     );
 
     SDL_Renderer *renderer = SDL_CreateRenderer(
         window,
         -1,
-        SDL_RENDERER_ACCELERATED
+        0 // 0 picks the gpu renderer if there is one, otherwise software (SDL_RENDERER_ACCELERATED failed with no gpu)
     );
 
     SDL_Texture *texture = SDL_CreateTexture(
@@ -32,27 +74,47 @@ int render(PGMImg *image) {
         image->height
     );
 
+    // texture is NULL if the image is bigger than the gpu allows (or the window/renderer failed)
+    if (texture == NULL) {
+        fprintf(stderr, "Could Not Create Texture: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+    // draw at the image's real size and let SDL scale it, so resizing the window keeps its shape (black bars fill the rest)
+    SDL_RenderSetLogicalSize(renderer, image->width, image->height);
+
     void *pixels = NULL;
     int pitch = 0;
+    int result = 0;
+    double time_decode = 0.0;
+    int steps = 0;
 
     // interlacing
     // allocates pixels, assigns pitch
-    if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) { // only one thread at a time right now
-        uint8_t *row = (uint8_t *) pixels;
-
-        for (int y = 0; y < image->height; y++) {
-            uint32_t *dst = (uint32_t *) row; // progress row by index * bytes progression
-            for (int x = 0; x < image->width; x++) {
-                dst[x] = image->pixels[(size_t) x + (size_t) y * (size_t) image->width];
-            }
-            row += pitch;
-        } 
-
+    if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
+        // decode straight into the texture's memory, so there's no second copy of the pixels to make and copy over
+        if (decode(image, file, pixels, pitch, num_threads, &time_decode, &steps) != 0) {
+            fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
+            result = 1;
+        }
         SDL_UnlockTexture(texture);
+    } else {
+        fprintf(stderr, "Could Not Lock Texture: %s\n", SDL_GetError());
+        result = 1;
+    }
+
+    if (result == 0) {
+        fprintf(stdout, "Time: %fms\n", time_decode);
+        fprintf(stdout, "Steps: %d\n", steps);
+        SDL_ShowWindow(window);
     }
 
     SDL_Event event;
-    int quit = 0;
+    int quit = result; // skip the loop if decoding failed
+    int frame = 1; // which frame of the folder is showing (with -s)
     while (quit == 0) {
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_QUIT) {
@@ -63,53 +125,94 @@ int render(PGMImg *image) {
         SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, texture, NULL, NULL);
         SDL_RenderPresent(renderer);
+
+        if (folder[0] != '\0') {
+            // playing a folder: load the next frame, and after the last one go back to the first like a gif
+            SDL_Delay(1000 / fps);
+            frame++;
+            if (load_frame(folder, frame, image, texture, num_threads) != 0) {
+                frame = 1;
+                load_frame(folder, frame, image, texture, num_threads);
+            }
+        } else {
+            SDL_Delay(16); // wait about one frame (60 fps) so this loop doesnt use a whole cpu core
+        }
     }
     
+    SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return 0;
+    return result;
 }
 
 int main(int argc, char **argv) {
-    int num_threads = 0;
-    char imageurl[200];
+    int num_threads = 4; // default if -t isnt given
+    char imageurl[200] = ""; // empty means use the default image
+    char folder[180] = ""; // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
+    int fps = 30; // -f: frames per second for -s
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i],"-u")) {
+        // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
+        if (strcmp(argv[i],"-u") == 0 && i + 1 < argc) {
             if (strlen(argv[i+1]) < 200) {
                 strcpy(imageurl, argv[i+1]);
             } else {
-                fprintf(stderr, "Invalid Argument For Tag -u");
+                fprintf(stderr, "Invalid Argument For Tag -u\n");
+                exit(1);
             }
-        } 
-        
-        if (strcmp(argv[i],"-t")) {
+            i++; // skip the value we just used
+        } else if (strcmp(argv[i],"-t") == 0 && i + 1 < argc) {
             num_threads = atoi(argv[i+1]);
-            if (num_threads < 1) {
-                fprintf(stderr, "Invalid Argument For Tag -t");
-                exit(0);
+            if (num_threads < 1 || num_threads > 64) { // cap it so a typo like -t 10000 doesnt make 10000 threads
+                fprintf(stderr, "Invalid Argument For Tag -t\n");
+                exit(1);
             }
+            i++;
+        } else if (strcmp(argv[i],"-s") == 0 && i + 1 < argc) {
+            if (strlen(argv[i+1]) < 180) { // leaves room for /00001.pgm on the end
+                strcpy(folder, argv[i+1]);
+            } else {
+                fprintf(stderr, "Invalid Argument For Tag -s\n");
+                exit(1);
+            }
+            i++;
+        } else if (strcmp(argv[i],"-f") == 0 && i + 1 < argc) {
+            fps = atoi(argv[i+1]);
+            if (fps < 1 || fps > 60) {
+                fprintf(stderr, "Invalid Argument For Tag -f\n");
+                exit(1);
+            }
+            i++;
+        } else {
+            fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
+            exit(1);
         }
     }
 
-    // open file with read byte 
-    FILE *file = fopen(imageurl ? imageurl : "../assets/1080pmountains.pgm", "rb");
+    // with -s the first frame is the image we open, the rest get loaded while it plays
+    if (folder[0] != '\0') {
+        snprintf(imageurl, sizeof(imageurl), "%s/%05d.pgm", folder, 1);
+    }
+
+    // open file with read byte
+    FILE *file = fopen(imageurl[0] != '\0' ? imageurl : "./assets/1080pmountains.pgm", "rb");
+    if (file == NULL) {
+        fprintf(stderr, "Could Not Open Image\n");
+        return 1;
+    }
 
     PGMImg *image = load_image(file);
+    if (image == NULL) {
+        fprintf(stderr, "Invalid PGM Image\n");
+        fclose(file);
+        return 1;
+    }
 
-    double time_decode = 0.0;
-    int steps = 0;
-    uint32_t *decoded = decode(image, file, 4, &time_decode, &steps);
-
-    fprintf(stdout, "Time: %fms\n", time_decode);
-    fprintf(stdout, "Steps: %d\n", steps);
-
-    render(image);
+    int result = render(image, file, num_threads, folder, fps); // decodes into the window's texture and shows it, 1 if something failed
 
     free(image);
-    free(decoded);
     fclose(file);
 
-    return 0;
+    return result;
 }

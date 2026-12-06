@@ -4,7 +4,8 @@ SRCDIR := src
 OBJDIR := objects
 TARGET := pgmview
 
-CFLAGS := -std=c17 -Wall -Wextra -g $(shell sdl2-config --cflags)
+# -O2 so the timings are for optimized code, -g still lets you debug (use -O0 instead if stepping jumps around)
+CFLAGS := -std=c17 -Wall -Wextra -O2 -g $(shell sdl2-config --cflags)
 LDFLAGS := -pthread
 LDLIBS := $(shell sdl2-config --libs)
 
@@ -19,7 +20,8 @@ $(TARGET): $(OBJS)
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)
+# the headers are listed too, so changing a struct in a .h rebuilds every .c that uses it
+$(OBJDIR)/%.o: $(SRCDIR)/%.c $(wildcard $(INCDIR)/*.h) | $(OBJDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:

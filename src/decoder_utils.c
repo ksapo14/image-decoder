@@ -4,8 +4,12 @@
 
 char *read_until(FILE *file, char symbol) {
     int count = 0;
+    int c;
 
-    while (fgetc(file) != symbol) {
+    while ((c = fgetc(file)) != symbol) {
+        if (c == EOF) {
+            return calloc(1, sizeof(char)); // file ended before symbol, give back "" so atoi makes it 0
+        }
         count++;
     }
     fseek(file, -count-1, SEEK_CUR);
@@ -20,6 +24,18 @@ char *read_until(FILE *file, char symbol) {
     fseek(file, 1, SEEK_CUR); // skip end
 
     return output_str;
+}
+
+// skips any comment lines (they start with #) so the next read starts at a number
+void skip_comments(FILE *file) {
+    int c = fgetc(file);
+    while (c == '#') {
+        while (c != '\n' && c != EOF) {
+            c = fgetc(file);
+        }
+        c = fgetc(file);
+    }
+    ungetc(c, file); // put back the first character that wasnt part of a comment
 }
 
 double elapsed_ms(struct timespec start, struct timespec end) {
