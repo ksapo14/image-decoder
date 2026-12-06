@@ -184,6 +184,14 @@ int main(int argc, char **argv) {
                 exit(1);
             }
             i++;
+        } else if (strcmp(argv[i],"-h") == 0) {
+            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps]\n");
+            fprintf(stdout, "  -u  the image to show (default ./assets/1080pmountains.pgm)\n");
+            fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
+            fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
+            fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
+            fprintf(stdout, "  -h  shows this\n");
+            exit(0);
         } else {
             fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
             exit(1);

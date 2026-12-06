@@ -21,6 +21,7 @@ Run it from this folder, since the default image is `./assets/1080pmountains.pgm
 ./pgmview                                    # default image, 4 threads
 ./pgmview -u assets/480pwaterfall.pgm        # pick the image
 ./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
+./pgmview -h                                 # all the options
 ```
 
 It prints:

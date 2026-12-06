@@ -74,6 +74,7 @@ shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -
 shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
 shows "-s plays a folder of frames" "Time:" -s test_files/frames -f 30
+shows "-h prints the help" "usage" -h
 
 # broken files and bad arguments
 rejects "a text file is rejected" -u test_files/notes.txt
