@@ -55,11 +55,11 @@ ffmpeg -i input.gif -vf format=gray frames/%05d.pgm
 A video is just frames plus a sound. `-a` plays a wav file with the frames, starting together and going back to the start together when the frames loop. Make the frames at the same fps you play them at, so they stay in step with the sound:
 
 ```
-mkdir frames
-ffmpeg -i video.mp4 -vf "fps=30,format=gray" frames/%05d.pgm
-ffmpeg -i video.mp4 -vn frames/sound.wav
+./make_frames.sh video.mp4 30
 ./pgmview -s frames -f 30 -a frames/sound.wav
 ```
+
+`make_frames.sh` runs ffmpeg for you: it makes the gray frames (480 wide, so a long video doesnt fill up the disk) and `frames/sound.wav`, then prints the command to play them.
 
 ## Results
 
