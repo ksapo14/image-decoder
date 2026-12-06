@@ -70,7 +70,7 @@ printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
 printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
 
 # good files
-shows "a normal pgm shows" "Time:" -u assets/480pwaterfall.pgm
+shows "a normal pgm shows with its size" "Size: 728 x 410" -u assets/480pwaterfall.pgm
 shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -t 8
 shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm

@@ -26,6 +26,7 @@ Run it from this folder, since the default image is `./assets/1080pmountains.pgm
 ```
 
 It prints:
+- Size: the width and height, and the max gray value from the header
 - Time: how long the threads took to convert the pixels (not counting reading the file or setting up the memory)
 - Steps: the most pixels any one thread had to convert
 

@@ -225,6 +225,7 @@ int main(int argc, char **argv) {
         fclose(file);
         return 1;
     }
+    fprintf(stdout, "Size: %d x %d, max gray %d\n", image->width, image->height, image->maximum_g);
 
     int result = 0;
     if (bench == 1) {
