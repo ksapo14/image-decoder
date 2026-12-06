@@ -115,6 +115,7 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
     SDL_Event event;
     int quit = result; // skip the loop if decoding failed
     int frame = 1; // which frame of the folder is showing (with -s)
+    Uint32 start_ticks = SDL_GetTicks(); // when frame 1 went up, every frame is timed from here
     while (quit == 0) {
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_QUIT) {
@@ -131,11 +132,17 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps) {
         SDL_RenderPresent(renderer);
 
         if (folder[0] != '\0') {
-            // playing a folder: load the next frame, and after the last one go back to the first like a gif
-            SDL_Delay(1000 / fps);
+            // playing a folder: wait until the next frame is due (by the clock, so it doesnt slowly fall behind),
+            // load it, and after the last one go back to the first like a gif
+            Uint32 due = start_ticks + frame * 1000 / fps;
+            Uint32 now = SDL_GetTicks();
+            if (now < due) {
+                SDL_Delay(due - now);
+            }
             frame++;
             if (load_frame(folder, frame, image, texture, num_threads) != 0) {
                 frame = 1;
+                start_ticks = SDL_GetTicks();
                 load_frame(folder, frame, image, texture, num_threads);
             }
         } else {
