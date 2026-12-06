@@ -4,10 +4,10 @@ Reads grayscale PGM images (binary P5) with our own decoder, converts the pixels
 
 ## Building
 
-You need gcc, make and SDL2.
+You need gcc, make and SDL2, plus ffmpeg for making your own frames and sound (`make_frames.sh`).
 
-- Linux: `sudo apt install libsdl2-dev`
-- Mac: `brew install sdl2` (installs sdl2-compat, which works the same)
+- Linux: `sudo apt install libsdl2-dev ffmpeg`
+- Mac: `brew install sdl2 ffmpeg` (sdl2 installs sdl2-compat, which works the same)
 
 Then run `make` in this folder. It builds `./pgmview`. `make clean` deletes the build files.
 
@@ -97,3 +97,10 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 - `src/decoder_utils.c`: `read_until`, `read_word` and `skip_comments` for reading the header, `elapsed_ms` for timing
 - `src/renderer.c`: `render` sets up the window and texture and decodes into it, `play` is the window loop (drawing, frames, sound)
 - `src/wav.c`: `load_wav` reads an uncompressed wav file (the "fmt " and "data" chunks) for `-a`
+
+## Main Credits (not comprehensive at all)
+
+- [SDL2](https://www.libsdl.org/) for the window, the threads and the sound (zlib license)
+- [ffmpeg](https://ffmpeg.org/) makes the frames and the wav in `make_frames.sh` (you install it yourself, its not in this repo)
+- PGM format: the [Netpbm PGM spec](https://netpbm.sourceforge.net/doc/pgm.html), which `load_image` reads
+- WAV format: [Wave File Specifications](https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html), which `load_wav` reads

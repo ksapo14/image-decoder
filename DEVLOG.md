@@ -76,7 +76,7 @@ sound and frames start together and restart together when the frames loop, but t
 
 ## Testing
 
-- `test.sh` - 17 quick tests. good images keep their window open so it closes them with `kill` (SDL turns that into a normal quit) and checks what they printed.
+- `test.sh` - 19 quick tests. good images keep their window open so it closes them with `kill` (SDL turns that into a normal quit) and checks what they printed.
 - ran it under leaks, valgrind, AddressSanitizer and ThreadSanitizer on the Mac and a Linux VM, and threw thousands of broken pgm and wav files at the decoders. nothing crashed or leaked.
 - other bugs we found on the way: the arguments were backwards (`strcmp` gives 0 when they match, easy to forget), `-t` wasnt being used properly, the Makefile didnt rebuild after changing a header, and Linux `.o` files were in git so it wouldnt build on a Mac.
 
