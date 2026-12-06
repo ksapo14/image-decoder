@@ -2,3 +2,6 @@
 objects/
 pgmview
 imgout
+
+# made by test.sh while it runs
+test_files/

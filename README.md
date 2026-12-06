@@ -11,6 +11,8 @@ You need gcc, make and SDL2.
 
 Then run `make` in this folder. It builds `./pgmview`. `make clean` deletes the build files.
 
+`./test.sh` runs a few quick tests with good and broken files (takes a few seconds).
+
 ## Running
 
 Run it from this folder, since the default image is `./assets/1080pmountains.pgm`.

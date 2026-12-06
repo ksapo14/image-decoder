@@ -1,0 +1,88 @@
+#!/bin/bash
+# tests pgmview with a few good and broken files
+# usage: make && ./test.sh
+
+export SDL_VIDEODRIVER=dummy # so no windows pop up while testing
+passed=0
+failed=0
+
+pass() {
+    echo "pass  $1"
+    passed=$((passed + 1))
+}
+
+fail() {
+    echo "FAIL  $1"
+    failed=$((failed + 1))
+}
+
+# run arguments...
+# starts pgmview and gives it about a second. an error stops it right away, but a good image keeps
+# its window open, so then we kill it (SDL turns the kill into a normal quit). got is the exit code
+run() {
+    ./pgmview "$@" > test_files/out.txt 2>&1 &
+    pid=$!
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        kill -0 $pid 2> /dev/null || break # it already stopped by itself
+        sleep 0.1
+    done
+    kill $pid 2> /dev/null
+    wait $pid
+    got=$?
+}
+
+# shows "what we test" "text it should print" arguments...
+# a good image should open and print the text
+shows() {
+    what=$1
+    want=$2
+    shift 2
+    run "$@"
+    if [ $got -eq 0 ] && grep -q "$want" test_files/out.txt; then
+        pass "$what"
+    else
+        fail "$what (exit $got, wanted it to print $want)"
+    fi
+}
+
+# rejects "what we test" arguments...
+# a broken file or bad argument should print an error and exit with 1
+rejects() {
+    what=$1
+    shift
+    run "$@"
+    if [ $got -eq 1 ]; then
+        pass "$what"
+    else
+        fail "$what (exit $got, wanted 1)"
+    fi
+}
+
+# test files (printf writes the pixel bytes in octal)
+rm -rf test_files
+mkdir -p test_files/frames test_files/empty
+printf 'P5\n# made by gimp\n4 2\n255\n\000\100\200\377\377\200\100\000' > test_files/comment.pgm
+printf 'P5\n2 2\n15\n\000\005\012\017' > test_files/dark.pgm
+printf 'P5\n4 4\n255\n\000\000\000' > test_files/short.pgm
+printf 'this is not a picture\n' > test_files/notes.txt
+printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
+printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
+
+# good files
+shows "a normal pgm shows" "Time:" -u assets/480pwaterfall.pgm
+shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -t 8
+shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
+shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
+shows "-s plays a folder of frames" "Time:" -s test_files/frames -f 30
+
+# broken files and bad arguments
+rejects "a text file is rejected" -u test_files/notes.txt
+rejects "missing pixels are rejected" -u test_files/short.pgm
+rejects "a missing file is rejected" -u test_files/nothere.pgm
+rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
+rejects "an unknown argument is rejected" -x
+rejects "-s with no frames is rejected" -s test_files/empty
+
+rm -rf test_files
+echo "$passed passed, $failed failed"
+exit $failed
