@@ -200,6 +200,22 @@ int benchmark(PGMImg *image, FILE *file) {
         fprintf(stdout, "%7d %11.3f %8.2fx\n", counts[c], average, first / average);
     }
 
+    // loading: how long reading all the pixels from the file takes (one fread).
+    // its the same for every thread count, so it only gets timed once
+    size_t size = (size_t) image->width * image->height;
+    double load_total = 0.0;
+    for (int run = 0; run < 20; run++) {
+        struct timespec start, end;
+        fseek(file, pixels_at, SEEK_SET);
+        clock_gettime(CLOCK_MONOTONIC, &start);
+        size_t got = fread(out, 1, size, file);
+        clock_gettime(CLOCK_MONOTONIC, &end);
+        if (got == size) {
+            load_total += elapsed_ms(start, end);
+        }
+    }
+    fprintf(stdout, "Load: %.3f ms (reading the pixels from the file)\n", load_total / 20);
+
     free(out);
     return 0;
 }

@@ -21,7 +21,7 @@ Run it from this folder, since the default image is `./assets/1080pmountains.pgm
 ./pgmview                                    # default image, 4 threads
 ./pgmview -u assets/480pwaterfall.pgm        # pick the image
 ./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
-./pgmview -u assets/4kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads, no window
+./pgmview -u assets/4kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads and loading the file, no window
 ./pgmview -h                                 # all the options
 ```
 
@@ -74,6 +74,8 @@ Average time to decode one image with `-b` (20 runs each, best of 5) on a Mac wi
 | 7680 x 4320 | 5.319 ms | 2.763 ms | 1.441 ms | 1.095 ms | 0.784 ms |
 
 The 8K image gets about 6.8 times faster with 16 threads. The small ones are fastest around 2 to 4 threads and get slower after that, because starting a thread takes about as long as converting a small image.
+
+Loading (reading all the pixels from the file with one fread) is quick next to that: about 0.04 ms for 1080p and 1.1 ms for 8K, once the file is in the computer's disk cache.
 
 ## Assets
 
