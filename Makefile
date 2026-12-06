@@ -25,4 +25,4 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c $(wildcard $(INCDIR)/*.h) | $(OBJDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	@-rm -rf *.o $(OBJDIR) $(TARGET)
+	@-rm -rf *.o $(OBJDIR) $(TARGET) test_files
