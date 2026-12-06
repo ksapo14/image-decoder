@@ -156,6 +156,7 @@ int main(int argc, char **argv) {
     char imageurl[200] = ""; // empty means use the default image
     char folder[180] = ""; // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
     int fps = 30; // -f: frames per second for -s
+    int bench = 0; // -b: time 1 to 16 threads instead of opening a window
     for (int i = 1; i < argc; i++) {
         // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
         if (strcmp(argv[i],"-u") == 0 && i + 1 < argc) {
@@ -188,12 +189,15 @@ int main(int argc, char **argv) {
                 exit(1);
             }
             i++;
+        } else if (strcmp(argv[i],"-b") == 0) {
+            bench = 1;
         } else if (strcmp(argv[i],"-h") == 0) {
-            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps]\n");
+            fprintf(stdout, "usage: ./pgmview [-u image.pgm] [-t threads] [-s folder] [-f fps] [-b]\n");
             fprintf(stdout, "  -u  the image to show (default ./assets/1080pmountains.pgm)\n");
             fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
             fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
             fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
+            fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
             fprintf(stdout, "  -h  shows this\n");
             fprintf(stdout, "esc or q closes the window\n");
             exit(0);
@@ -222,7 +226,15 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    int result = render(image, file, num_threads, folder, fps); // decodes into the window's texture and shows it, 1 if something failed
+    int result = 0;
+    if (bench == 1) {
+        result = benchmark(image, file);
+        if (result != 0) {
+            fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
+        }
+    } else {
+        result = render(image, file, num_threads, folder, fps); // decodes into the window's texture and shows it, 1 if something failed
+    }
 
     free(image);
     fclose(file);

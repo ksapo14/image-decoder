@@ -75,6 +75,7 @@ shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
 shows "-s plays a folder of frames" "Time:" -s test_files/frames -f 30
 shows "-h prints the help" "usage" -h
+shows "-b times 1 to 16 threads" "speedup" -b -u assets/480pwaterfall.pgm
 
 # broken files and bad arguments
 rejects "a text file is rejected" -u test_files/notes.txt

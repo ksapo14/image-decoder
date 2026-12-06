@@ -22,5 +22,6 @@ typedef struct {
 
 PGMImg *load_image(FILE *file); // NULL if the file isnt a P5 pgm
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps); // 1 if pixels are missing or theres not enough memory
+int benchmark(PGMImg *image, FILE *file); // prints decode times for 1 to 16 threads, 1 if the pixels cant be read
 
 #endif

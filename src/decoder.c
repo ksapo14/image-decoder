@@ -165,6 +165,42 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     return 0;
 }
 
+// decodes the same image 20 times with 1, 2, 4, 8 and 16 threads and prints the average time for each,
+// so you can see how much the threads help. no window, just a table. returns 1 if the pixels cant be read
+int benchmark(PGMImg *image, FILE *file) {
+    long pixels_at = ftell(file); // where the pixels start, so every run can read them again
+    int pitch = image->width * sizeof(uint32_t);
+    uint8_t *out = malloc((size_t) image->height * pitch);
+    if (out == NULL) {
+        return 1;
+    }
+
+    int counts[] = { 1, 2, 4, 8, 16 };
+    double first = 0.0; // the 1 thread time, to work out the speedup
+    for (int c = 0; c < 5; c++) {
+        double total = 0.0;
+        for (int run = 0; run < 20; run++) {
+            double time_decode = 0.0;
+            int steps = 0;
+            fseek(file, pixels_at, SEEK_SET);
+            if (decode(image, file, out, pitch, counts[c], &time_decode, &steps) != 0) {
+                free(out);
+                return 1;
+            }
+            total += time_decode;
+        }
+        double average = total / 20;
+        if (c == 0) {
+            first = average;
+            fprintf(stdout, "threads   time (ms)   speedup\n"); // only once the first runs worked
+        }
+        fprintf(stdout, "%7d %11.3f %8.2fx\n", counts[c], average, first / average);
+    }
+
+    free(out);
+    return 0;
+}
+
 // int main() {
 //     // open file with read byte 
 //     FILE *file = fopen("./assets/strawberry_image.pgm", "rb");
