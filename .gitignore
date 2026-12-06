@@ -1,6 +1,7 @@
 # build files, make creates these so they dont need to be in git
 objects/
 pgmview
+pgmview.exe
 imgout
 
 # made by test.sh while it runs

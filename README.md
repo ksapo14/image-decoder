@@ -8,8 +8,9 @@ You need gcc, make and SDL2, plus ffmpeg for making your own frames and sound (`
 
 - Linux: `sudo apt install libsdl2-dev ffmpeg`
 - Mac: `brew install sdl2 ffmpeg` (sdl2 installs sdl2-compat, which works the same)
+- Windows: install [MSYS2](https://www.msys2.org/), open the "MSYS2 UCRT64" terminal and run `pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-ffmpeg`. Then do everything below in that terminal, it knows where SDL2.dll is. The C drive is `/c` there, like `cd /c/Users/you/image-decoder`
 
-Then run `make` in this folder. It builds `./pgmview`. `make clean` deletes the build files.
+Then run `make` in this folder. It builds `./pgmview` (`pgmview.exe` on Windows, but `./pgmview` still runs it). `make clean` deletes the build files.
 
 `./test.sh` runs a few quick tests with good and broken files (takes a few seconds).
 

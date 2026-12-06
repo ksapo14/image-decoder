@@ -9,6 +9,13 @@ CFLAGS := -std=c17 -Wall -Wextra -O2 -g $(shell sdl2-config --cflags)
 LDFLAGS := -pthread
 LDLIBS := $(shell sdl2-config --libs)
 
+# on windows (msys2)  for some reason sdl2-config makes a window only program with no console, so some of the metrics dont print
+# -mconsole gives the console back. gcc also puts .exe on the end of the name there
+ifeq ($(OS),Windows_NT)
+    TARGET := pgmview.exe
+    LDLIBS += -mconsole
+endif
+
 SRCS := $(wildcard $(SRCDIR)/*.c)
 OBJS := $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRCS))
 
