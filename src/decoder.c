@@ -88,20 +88,18 @@ int decode_portion(void *arg) {
     return 0;
 }
 
-int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
-
-    uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
-    if (raw == NULL) { // not enough memory for an image this big
-        return 1;
+// touches out once before timing. the first write to each page of the texture's memory is slow (the os has to set it up)
+// and with lots of threads they all wait on that, so this keeps Time about the conversion only.
+// row by row so we only write the image's part of each row, not past the end of the texture's memory
+void touch_rows(PGMImg *image, void *out, int pitch) {
+    for (int y = 0; y < image->height; y++) {
+        memset((uint8_t *) out + (size_t) y * pitch, 0, (size_t) image->width * sizeof(uint32_t));
     }
+}
 
-    size_t bytes_read = fread(raw, 1, image->width * image->height, file);  
-
-    if (bytes_read != (size_t) (image->width * image->height)) { // file ended before all the pixels
-        free(raw);
-        return 1;
-    }
-
+// splits the pixels evenly across num_threads SDL threads that each convert their own part into out,
+// then waits for all of them. returns how long that took in ms
+double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads) {
     SDL_Thread **threads = malloc(num_threads * sizeof(SDL_Thread *));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
 
@@ -109,13 +107,6 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     int remainder = (image->width * image->height) % num_threads;
 
     int space = 0; // space already decoded before going to start
-
-    // touch out once before timing. the first write to each page of the texture's memory is slow (the os has to set it up)
-    // and with lots of threads they all wait on that, so this keeps Time about the conversion only.
-    // row by row so we only write the image's part of each row, not past the end of the texture's memory
-    for (int y = 0; y < image->height; y++) {
-        memset((uint8_t *) out + (size_t) y * pitch, 0, (size_t) image->width * sizeof(uint32_t));
-    }
 
     struct timespec start,end;
     clock_gettime(CLOCK_MONOTONIC, &start);
@@ -155,10 +146,31 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
 
     free(threads);
     free(portion);
+
+    return elapsed_ms(start,end);
+}
+
+int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
+
+    uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
+    if (raw == NULL) { // not enough memory for an image this big
+        return 1;
+    }
+
+    size_t bytes_read = fread(raw, 1, image->width * image->height, file);  
+
+    if (bytes_read != (size_t) (image->width * image->height)) { // file ended before all the pixels
+        free(raw);
+        return 1;
+    }
+
+    touch_rows(image, out, pitch);
+    *time_out = convert_on_threads(image, raw, out, pitch, num_threads);
     free(raw);
 
-    *time_out = elapsed_ms(start,end);
-    
+    // steps: the most pixels any one thread had to convert
+    int split = (image->width * image->height) / num_threads;
+    int remainder = (image->width * image->height) % num_threads;
     if (remainder) {
         *steps = split+1;
     } else {

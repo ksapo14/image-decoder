@@ -4,69 +4,84 @@
 #include "../include/decoder.h"
 #include "../include/renderer.h"
 
-// reads the arguments, loads the image, then shows it (render) or times it (benchmark)
-int main(int argc, char **argv) {
-    int num_threads = 4; // default if -t isnt given
-    char imageurl[200] = ""; // empty means use the default image
-    char folder[180] = ""; // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
-    int fps = 30; // -f: frames per second for -s
-    char sound[200] = ""; // -a: a wav file to play with the frames (for videos)
-    int bench = 0; // -b: time 1 to 16 threads instead of opening a window
+// everything the arguments can change
+typedef struct {
+    int num_threads;     // -t: threads that decode the pixels (default 4)
+    char imageurl[200];  // -u (or just the image), empty means use the default image
+    char folder[180];    // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
+    int fps;             // -f: frames per second for -s
+    char sound[200];     // -a: a wav file to play with the frames (for videos)
+    int bench;           // -b: time 1 to 16 threads instead of opening a window
+} Options;
+
+void print_help(void) {
+    fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
+    fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
+    fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
+    fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
+    fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
+    fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
+    fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
+    fprintf(stdout, "  -h  shows this\n");
+    fprintf(stdout, "esc or q closes the window\n");
+}
+
+// reads the arguments into opt. a bad one prints an error and exits with 1
+void read_arguments(int argc, char **argv, Options *opt) {
+    opt->num_threads = 4;
+    opt->imageurl[0] = '\0';
+    opt->folder[0] = '\0';
+    opt->fps = 30;
+    opt->sound[0] = '\0';
+    opt->bench = 0;
+
     for (int i = 1; i < argc; i++) {
         // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
         if (strcmp(argv[i],"-u") == 0 && i + 1 < argc) {
             if (strlen(argv[i+1]) < 200) {
-                strcpy(imageurl, argv[i+1]);
+                strcpy(opt->imageurl, argv[i+1]);
             } else {
                 fprintf(stderr, "Invalid Argument For Tag -u\n");
                 exit(1);
             }
             i++; // skip the value we just used
         } else if (strcmp(argv[i],"-t") == 0 && i + 1 < argc) {
-            num_threads = atoi(argv[i+1]);
-            if (num_threads < 1 || num_threads > 64) { // cap it so a typo like -t 10000 doesnt make 10000 threads
+            opt->num_threads = atoi(argv[i+1]);
+            if (opt->num_threads < 1 || opt->num_threads > 64) { // cap it so a typo like -t 10000 doesnt make 10000 threads
                 fprintf(stderr, "Invalid Argument For Tag -t\n");
                 exit(1);
             }
             i++;
         } else if (strcmp(argv[i],"-s") == 0 && i + 1 < argc) {
             if (strlen(argv[i+1]) < 180) { // leaves room for /00001.pgm on the end
-                strcpy(folder, argv[i+1]);
+                strcpy(opt->folder, argv[i+1]);
             } else {
                 fprintf(stderr, "Invalid Argument For Tag -s\n");
                 exit(1);
             }
             i++;
         } else if (strcmp(argv[i],"-f") == 0 && i + 1 < argc) {
-            fps = atoi(argv[i+1]);
-            if (fps < 1 || fps > 60) {
+            opt->fps = atoi(argv[i+1]);
+            if (opt->fps < 1 || opt->fps > 60) {
                 fprintf(stderr, "Invalid Argument For Tag -f\n");
                 exit(1);
             }
             i++;
         } else if (strcmp(argv[i],"-a") == 0 && i + 1 < argc) {
             if (strlen(argv[i+1]) < 200) {
-                strcpy(sound, argv[i+1]);
+                strcpy(opt->sound, argv[i+1]);
             } else {
                 fprintf(stderr, "Invalid Argument For Tag -a\n");
                 exit(1);
             }
             i++;
         } else if (strcmp(argv[i],"-b") == 0) {
-            bench = 1;
+            opt->bench = 1;
         } else if (strcmp(argv[i],"-h") == 0) {
-            fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b]\n");
-            fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
-            fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
-            fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
-            fprintf(stdout, "  -f  frames per second for -s, 1 to 60 (default 30)\n");
-            fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
-            fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
-            fprintf(stdout, "  -h  shows this\n");
-            fprintf(stdout, "esc or q closes the window\n");
+            print_help();
             exit(0);
-        } else if (argv[i][0] != '-' && imageurl[0] == '\0' && strlen(argv[i]) < 200) {
-            strcpy(imageurl, argv[i]); // the image can also be given on its own, like ./pgmview picture.pgm
+        } else if (argv[i][0] != '-' && opt->imageurl[0] == '\0' && strlen(argv[i]) < 200) {
+            strcpy(opt->imageurl, argv[i]); // the image can also be given on its own, like ./pgmview picture.pgm
         } else {
             fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
             exit(1);
@@ -74,12 +89,18 @@ int main(int argc, char **argv) {
     }
 
     // with -s the first frame is the image we open, the rest get loaded while it plays
-    if (folder[0] != '\0') {
-        snprintf(imageurl, sizeof(imageurl), "%s/%05d.pgm", folder, 1);
+    if (opt->folder[0] != '\0') {
+        snprintf(opt->imageurl, sizeof(opt->imageurl), "%s/%05d.pgm", opt->folder, 1);
     }
+}
+
+// reads the arguments, loads the image, then shows it (render) or times it (benchmark)
+int main(int argc, char **argv) {
+    Options opt;
+    read_arguments(argc, argv, &opt);
 
     // open file with read byte
-    FILE *file = fopen(imageurl[0] != '\0' ? imageurl : "./assets/1080pmountains.pgm", "rb");
+    FILE *file = fopen(opt.imageurl[0] != '\0' ? opt.imageurl : "./assets/1080pmountains.pgm", "rb");
     if (file == NULL) {
         fprintf(stderr, "Could Not Open Image\n");
         return 1;
@@ -94,13 +115,13 @@ int main(int argc, char **argv) {
     fprintf(stdout, "Size: %d x %d, max gray %d\n", image->width, image->height, image->maximum_g);
 
     int result = 0;
-    if (bench == 1) {
+    if (opt.bench == 1) {
         result = benchmark(image, file);
         if (result != 0) {
             fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
         }
     } else {
-        result = render(image, file, num_threads, folder, fps, sound); // decodes into the window's texture and shows it, 1 if something failed
+        result = render(image, file, opt.num_threads, opt.folder, opt.fps, opt.sound); // decodes into the window's texture and shows it, 1 if something failed
     }
 
     free(image);
