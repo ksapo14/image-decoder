@@ -3,7 +3,6 @@
 #include <string.h>
 #include <stdint.h>
 #include <SDL.h>
-#include <ctype.h>
 #include "../include/renderer.h"
 #include "../include/decoder.h"
 #include "../include/wav.h"
@@ -14,8 +13,7 @@ int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num
     void *pixels = NULL;
     int pitch = 0;
 
-    // interlacing
-    // allocates pixels, assigns pitch
+    // gives us the texture's memory (pixels) and how many bytes are in one row of it (pitch)
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) != 0) {
         return 2;
     }

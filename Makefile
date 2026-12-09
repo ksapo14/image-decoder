@@ -19,6 +19,9 @@ endif
 SRCS := $(wildcard $(SRCDIR)/*.c)
 OBJS := $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SRCS))
 
+# all and clean arent files, so make always runs them
+.PHONY: all clean
+
 all: $(TARGET)
 
 $(TARGET): $(OBJS)

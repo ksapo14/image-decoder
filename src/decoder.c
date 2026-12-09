@@ -45,12 +45,12 @@ PGMImg *load_image(FILE *file) {
     free(height_str);
 
     skip_comments(file);
-    char *maximim_g_str = read_until(file, '\n');
-    int maximim_g_int = atoi(maximim_g_str);
+    char *maximum_g_str = read_until(file, '\n');
+    int maximum_g_int = atoi(maximum_g_str);
 
-    image->maximum_g = maximim_g_int;
+    image->maximum_g = maximum_g_int;
 
-    free(maximim_g_str);
+    free(maximum_g_str);
 
     // only one byte per pixel (max gray up to 255) works, anything else is a broken or different file
     // 16384 is the biggest texture most gpus take, and it keeps width * height small enough for an int
@@ -102,7 +102,7 @@ int decode_portion(void *arg) {
                     px = 255; // pixel was brighter than maximum_g, so just make it white
                 }
             }
-            // bit shifting for argb conversion from grayscale, distributing brightness across volor channels
+            // bit shifting for argb conversion from grayscale, distributing brightness across color channels
             pixels[x] = (0xFFu << 24) | (px << 16) | (px << 8) | px; // u so the shift doesnt go into the sign bit of an int
         }
         if (portion->tint >= 0) { // -v: color this thread's part so you can see which thread did it
@@ -158,14 +158,8 @@ double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int
         }
     }
 
-    // Method 1: Create in detached state
-    // Method 2: Create shared queue, before a thread exits, id on queue
-    // conter: increment on ender, decrement on leave, semifor.h, semwait + semfor
-    
     for (int i = 0; i < num_threads; i++) {
         SDL_WaitThread(threads[i], NULL); // does nothing for a thread that never started
-        // clock_gettime(CLOCK_MONOTONIC, &end);
-        // fprintf(stderr, "%d %f ", i, elapsed_ms(start,end));
     }
 
     clock_gettime(CLOCK_MONOTONIC, &end);
@@ -257,19 +251,3 @@ int benchmark(PGMImg *image, FILE *file) {
     free(out);
     return 0;
 }
-
-// int main() {
-//     // open file with read byte 
-//     FILE *file = fopen("./assets/strawberry_image.pgm", "rb");
-
-//     PGMImg *image = load_image(file);
-
-//     uint32_t *decoded = decode(image, 1);
-
-//     printf("\n");
-
-//     free(image);
-//     free(decoded);
-//     fclose(file);
-//     return 0;
-// }
