@@ -2,6 +2,12 @@
 # tests pgmview with a few good and broken files
 # usage: make && ./test.sh
 
+# every test would just fail if pgmview isnt built yet, so say that instead
+if [ ! -x ./pgmview ] && [ ! -x ./pgmview.exe ]; then
+    echo "pgmview isnt built yet, run make first"
+    exit 1
+fi
+
 export SDL_VIDEODRIVER=dummy # so no windows pop up while testing
 export SDL_AUDIODRIVER=dummy # and no sound plays
 passed=0
