@@ -9,6 +9,17 @@ fi
 video=$1
 fps=${2:-30}
 
+# check these before deleting the old frames, so a typo doesnt lose them
+if [ ! -f "$video" ]; then
+    echo "cant find $video"
+    exit 1
+fi
+# pgmview plays 1 to 60 frames a second, so dont make frames it cant play
+if ! [[ "$fps" =~ ^[0-9]{1,2}$ ]] || [ "$fps" -lt 1 ] || [ "$fps" -gt 60 ]; then
+    echo "fps has to be a whole number from 1 to 60"
+    exit 1
+fi
+
 mkdir -p frames
 rm -f frames/*.pgm frames/sound.wav
 
