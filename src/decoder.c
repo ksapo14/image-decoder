@@ -19,6 +19,13 @@ PGMImg *load_image(FILE *file) {
 
     image->encoding_type[2] = '\0';
 
+    // only binary pgm (P5) works, so stop before reading the rest of the header if it isnt one
+    // (otherwise a file thats not a picture at all, like /dev/zero, could keep it reading forever)
+    if (strcmp(image->encoding_type, "P5") != 0) {
+        free(image);
+        return NULL;
+    }
+
     fseek(file, 1, SEEK_CUR);
 
     skip_comments(file); // some programs (like gimp) put comment lines starting with # in the header
@@ -45,9 +52,9 @@ PGMImg *load_image(FILE *file) {
 
     free(maximim_g_str);
 
-    // only binary pgm (P5) with one byte per pixel works, anything else is a broken or different file
+    // only one byte per pixel (max gray up to 255) works, anything else is a broken or different file
     // 16384 is the biggest texture most gpus take, and it keeps width * height small enough for an int
-    if (strcmp(image->encoding_type, "P5") != 0 || image->width < 1 || image->height < 1
+    if (image->width < 1 || image->height < 1
         || image->width > 16384 || image->height > 16384
         || image->maximum_g < 1 || image->maximum_g > 255) {
         free(image);
