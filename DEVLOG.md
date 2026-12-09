@@ -56,7 +56,7 @@ Dark images (max gray below 255) get stretched with `* 255 / max`, but we skip t
 - `read_until` looped forever at the end of a broken file, now it gives up
 - `skip_comments` skips `#` lines and spaces anywhere in the header
 - `read_word` reads the width and height, so the header can be on one line (`P5 640 480 255`) or a few
-- the max gray still uses `read_until(file, '\n')`, which keeps Windows line endings (`\r\n`) working. the one catch is that a single space after the max instead of a new line doesn't work but nothing we tried writes it that way so it is a negligible concern. 
+- the max gray used `read_until(file, '\n')` to keep Windows line endings (`\r\n`) working, but then a single space after the max instead of a new line didnt work (the spec allows it, and the README even says the header can be on one line). now all three numbers go through `read_number_from` (`read_word` + `strtol`, so `640abc` gets rejected too) and after the max gray we skip exactly one space or new line, or `\r\n`. `read_until` isnt used anymore so it's gone
 
 ## Window and drawing
 

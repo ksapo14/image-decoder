@@ -2,32 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-char *read_until(FILE *file, char symbol) {
-    int count = 0;
-    int c;
-
-    while ((c = fgetc(file)) != symbol) {
-        if (c == EOF) {
-            return calloc(1, sizeof(char)); // file ended before symbol, give back "" so atoi makes it 0
-        }
-        count++;
-    }
-    fseek(file, -count-1, SEEK_CUR);
-
-    char *output_str = malloc((count+1) * sizeof(char));
-
-    for (int i = 0; i < count; i++) {
-        output_str[i] = fgetc(file);
-    }
-    output_str[count] = '\0';
-
-    fseek(file, 1, SEEK_CUR); // skip end
-
-    return output_str;
-}
-
 // reads up to the next space, tab or newline, so a number can end either way
-// (the header can be all on one line like "P5 640 480 255" or split over a few lines)
+// (the header can be all on one line like "P5 640 480 255" or split over a few lines).
+// the space or newline after it is left in the file, the max gray needs to know which one it was
 char *read_word(FILE *file) {
     char *output_str = malloc(32 * sizeof(char)); // numbers in a header are short
     int count = 0;
@@ -37,8 +14,23 @@ char *read_word(FILE *file) {
         count++;
         c = fgetc(file);
     }
+    ungetc(c, file);
     output_str[count] = '\0';
     return output_str;
+}
+
+// skips spaces and comments, then reads the next number of the header (width, height or max gray).
+// -1 if its not a whole number, so 640abc or a number too big for an int doesnt get through
+int read_number_from(FILE *file) {
+    skip_comments(file);
+    char *word = read_word(file);
+    char *end = NULL;
+    long value = strtol(word, &end, 10);
+    if (end == word || *end != '\0' || value < 0 || value > 1000000) {
+        value = -1;
+    }
+    free(word);
+    return (int) value;
 }
 
 // skips spaces, newlines and comment lines (they start with #) so the next read starts at a number

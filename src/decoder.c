@@ -26,31 +26,19 @@ PGMImg *load_image(FILE *file) {
         return NULL;
     }
 
-    fseek(file, 1, SEEK_CUR);
+    image->width = read_number_from(file); // skips the spaces and # comment lines before each one (gimp adds a comment)
+    image->height = read_number_from(file);
+    image->maximum_g = read_number_from(file);
 
-    skip_comments(file); // some programs (like gimp) put comment lines starting with # in the header
-    char *width_str = read_word(file);
-    int width_int = atoi(width_str);
-
-    image->width = width_int;
-
-    free(width_str);
-
-    skip_comments(file);
-    char *height_str = read_word(file);
-    int height_int = atoi(height_str);
-
-    image->height = height_int;
-
-    free(height_str);
-
-    skip_comments(file);
-    char *maximum_g_str = read_until(file, '\n');
-    int maximum_g_int = atoi(maximum_g_str);
-
-    image->maximum_g = maximum_g_int;
-
-    free(maximum_g_str);
+    // after the max gray theres exactly one space or newline and then the pixels start, so only skip that one
+    // (a pixel can be the same byte as a space). windows line endings put \r\n there, which counts as one too
+    int c = fgetc(file);
+    if (c == '\r') {
+        c = fgetc(file);
+        if (c != '\n') {
+            ungetc(c, file); // just \r, so that was a pixel
+        }
+    }
 
     // only one byte per pixel (max gray up to 255) works, anything else is a broken or different file
     // 16384 is the biggest texture most gpus take, and it keeps width * height small enough for an int
