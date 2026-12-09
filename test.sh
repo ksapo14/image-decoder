@@ -65,6 +65,20 @@ rejects() {
     fi
 }
 
+# explains "what we test" "text it should print" arguments...
+# a mistake should exit with 1 and say what went wrong
+explains() {
+    what=$1
+    want=$2
+    shift 2
+    run "$@"
+    if [ $got -eq 1 ] && grep -q -- "$want" test_files/out.txt; then
+        pass "$what"
+    else
+        fail "$what (exit $got, wanted 1 and for it to print $want)"
+    fi
+}
+
 # test files (printf writes the pixel bytes in octal)
 rm -rf test_files
 mkdir -p test_files/frames test_files/empty
@@ -101,12 +115,14 @@ shows "-b times 1 to 16 threads and loading" "Load:" -b -u assets/480pwaterfall.
 # broken files and bad arguments
 rejects "a text file is rejected" -u test_files/notes.txt
 rejects "missing pixels are rejected" -u test_files/short.pgm
-rejects "a missing file is rejected" -u test_files/nothere.pgm
+explains "a missing file says which one" "test_files/nothere.pgm" -u test_files/nothere.pgm
+explains "a folder says to use -s" "its a folder" test_files/frames
 rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
 rejects "-t 2.5 is rejected (whole numbers only)" -u assets/480pwaterfall.pgm -t 2.5
 rejects "an unknown argument is rejected" -x
-rejects "-s with no frames is rejected" -s test_files/empty
-rejects "a sound that isnt a wav is rejected" -s test_files/frames -a test_files/notes.txt
+explains "-s with no frames says how to name them" "00001.pgm, 00002.pgm" -s test_files/empty
+explains "a missing sound says which one" "Could Not Open Sound File test_files/nothere.wav" -s test_files/frames -a test_files/nothere.wav
+explains "a sound that isnt a wav says how to make one" "pcm_s16le" -s test_files/frames -a test_files/notes.txt
 rejects "a 24 bit wav is rejected" -s test_files/frames -a test_files/deep.wav
 
 rm -rf test_files

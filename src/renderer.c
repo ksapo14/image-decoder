@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <errno.h>
 #include <SDL.h>
 #include "../include/renderer.h"
 #include "../include/decoder.h"
@@ -96,9 +97,17 @@ SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
 // -a: decodes the wav with our own decoder (wav.c) and opens the sound card for it. only used when theres a sound,
 // so a computer with no sound card can still show images. returns 0 if something went wrong
 SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
+    // check the file is there first, so a typo in the name doesnt look like a problem with the wav
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        fprintf(stderr, "Could Not Open Sound File %s (%s)\n", path, strerror(errno));
+        return 0;
+    }
+    fclose(file);
+
     *wav = load_wav(path);
     if (*wav == NULL) {
-        fprintf(stderr, "Could Not Load Sound (it has to be an uncompressed 8 or 16 bit wav)\n");
+        fprintf(stderr, "Could Not Load Sound %s (it has to be an uncompressed 8 or 16 bit wav, ffmpeg can make one: ffmpeg -i %s -ac 2 -c:a pcm_s16le sound.wav)\n", path, path);
         return 0;
     }
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {

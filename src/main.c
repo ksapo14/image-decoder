@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#include <sys/stat.h>
 #include "../include/decoder.h"
 #include "../include/renderer.h"
 
@@ -109,16 +111,42 @@ void read_arguments(int argc, char **argv, Options *opt) {
     }
 }
 
+// says which file couldnt be opened and why, with how to fix the usual mistakes
+void explain_missing_image(char *path, Options *opt) {
+    int error = errno; // saved, since stat below can change it
+    struct stat info;
+    if (opt->folder[0] != '\0' && stat(opt->folder, &info) != 0) {
+        fprintf(stderr, "Could Not Open Folder %s (%s)\n", opt->folder, strerror(errno));
+    } else if (opt->folder[0] != '\0' && !S_ISDIR(info.st_mode)) {
+        fprintf(stderr, "Could Not Open Folder %s (its a file, -s is for a folder of frames. to show one image leave out -s)\n", opt->folder);
+    } else if (opt->folder[0] != '\0') {
+        fprintf(stderr, "Could Not Open %s (-s needs a folder of frames named 00001.pgm, 00002.pgm, ... like make_frames.sh makes)\n", path);
+    } else if (opt->imageurl[0] == '\0') {
+        fprintf(stderr, "Could Not Open Image %s (run pgmview from the image-decoder folder, or give it an image)\n", path);
+    } else {
+        fprintf(stderr, "Could Not Open Image %s (%s)\n", path, strerror(error));
+    }
+}
+
 // reads the arguments, loads the image, then shows it (render) or times it (benchmark)
 int main(int argc, char **argv) {
     Options opt;
     read_arguments(argc, argv, &opt);
     show_threads = opt.show_threads; // the decoder reads this
 
+    char *path = opt.imageurl[0] != '\0' ? opt.imageurl : "./assets/1080pmountains.pgm";
+
+    // on mac and linux a folder opens like a file (it just has nothing in it), so check for that first
+    struct stat info;
+    if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
+        fprintf(stderr, "Could Not Open Image %s (its a folder, to play the frames in it use: ./pgmview -s %s)\n", path, path);
+        return 1;
+    }
+
     // open file with read byte
-    FILE *file = fopen(opt.imageurl[0] != '\0' ? opt.imageurl : "./assets/1080pmountains.pgm", "rb");
+    FILE *file = fopen(path, "rb");
     if (file == NULL) {
-        fprintf(stderr, "Could Not Open Image\n");
+        explain_missing_image(path, &opt);
         return 1;
     }
 
