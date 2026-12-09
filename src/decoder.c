@@ -12,6 +12,9 @@ int show_threads = 0; // -v (main sets it)
 PGMImg *load_image(FILE *file) {
     // First two characters of header encoding_type
     PGMImg *image = malloc(sizeof(PGMImg));
+    if (image == NULL) {
+        return NULL;
+    }
 
     for (int i = 0; i < 2; i++) {
         image->encoding_type[i] = (char) fgetc(file);
@@ -19,9 +22,10 @@ PGMImg *load_image(FILE *file) {
 
     image->encoding_type[2] = '\0';
 
-    // only binary pgm (P5) works, so stop before reading the rest of the header if it isnt one
+    // P5 is the binary kind of pgm and P2 is the plain text kind (the pixels are written out as numbers).
+    // stop before reading the rest of the header if its neither
     // (otherwise a file thats not a picture at all, like /dev/zero, could keep it reading forever)
-    if (strcmp(image->encoding_type, "P5") != 0) {
+    if (strcmp(image->encoding_type, "P5") != 0 && strcmp(image->encoding_type, "P2") != 0) {
         free(image);
         return NULL;
     }
@@ -40,11 +44,11 @@ PGMImg *load_image(FILE *file) {
         }
     }
 
-    // only one byte per pixel (max gray up to 255) works, anything else is a broken or different file
+    // max gray up to 255 is one byte per pixel, up to 65535 is two (16 bit), anything else is a broken or different file
     // 16384 is the biggest texture most gpus take, and it keeps width * height small enough for an int
     if (image->width < 1 || image->height < 1
         || image->width > 16384 || image->height > 16384
-        || image->maximum_g < 1 || image->maximum_g > 255) {
+        || image->maximum_g < 1 || image->maximum_g > 65535) {
         free(image);
         return NULL;
     }
@@ -84,7 +88,7 @@ int decode_portion(void *arg) {
 
         for (int x = i - y * width; x < row_end - y * width; x++) {
             uint32_t px = gray[x];
-            if (portion->image->maximum_g != 255) { // stretch 0..maximum_g to 0..255 so dark files still use the full range
+            if (portion->image->maximum_g < 255) { // stretch 0..maximum_g to 0..255 so dark files still use the full range
                 px = px * 255 / portion->image->maximum_g;
                 if (px > 255) {
                     px = 255; // pixel was brighter than maximum_g, so just make it white
@@ -158,6 +162,61 @@ double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int
     return elapsed_ms(start,end);
 }
 
+// keeps a pixel from going past max gray, and turns a 16 bit one (max gray over 255) into 0 to 255.
+// with max gray up to 255 it stays as it is, the threads stretch those to 0 to 255 like for any P5
+uint8_t fit_gray(int value, int maximum_g) {
+    if (value < 0) {
+        value = 0;
+    }
+    if (value > maximum_g) {
+        value = maximum_g;
+    }
+    if (maximum_g > 255) {
+        value = value * 255 / maximum_g;
+    }
+    return (uint8_t) value;
+}
+
+// reads every pixel into raw, one byte each. a normal P5 (max gray up to 255) is already like that so its one fread.
+// a 16 bit P5 has two bytes per pixel (the bigger one first) and P2 has the numbers written out as text,
+// so those get turned into one byte here, before the threads start. returns 1 if the file ends before all the pixels
+int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
+    size_t count = (size_t) image->width * image->height;
+
+    if (strcmp(image->encoding_type, "P2") == 0) {
+        for (size_t i = 0; i < count; i++) {
+            int value = 0;
+            if (fscanf(file, "%d", &value) != 1) {
+                return 1;
+            }
+            raw[i] = fit_gray(value, image->maximum_g);
+        }
+        return 0;
+    }
+
+    if (image->maximum_g <= 255) {
+        return fread(raw, 1, count, file) != count;
+    }
+
+    // 16 bit: one row at a time, so theres never a second copy of the whole image
+    size_t row_bytes = (size_t) image->width * 2;
+    uint8_t *row = malloc(row_bytes);
+    if (row == NULL) {
+        return 1;
+    }
+    for (int y = 0; y < image->height; y++) {
+        if (fread(row, 1, row_bytes, file) != row_bytes) {
+            free(row);
+            return 1;
+        }
+        for (int x = 0; x < image->width; x++) {
+            raw[(size_t) y * image->width + x] = fit_gray((row[2 * x] << 8) | row[2 * x + 1], image->maximum_g);
+        }
+    }
+    free(row);
+    return 0;
+}
+
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
 
     uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
@@ -165,9 +224,7 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
         return 1;
     }
 
-    size_t bytes_read = fread(raw, 1, image->width * image->height, file);  
-
-    if (bytes_read != (size_t) (image->width * image->height)) { // file ended before all the pixels
+    if (read_pixels(image, file, raw) != 0) { // file ended before all the pixels
         free(raw);
         return 1;
     }
@@ -220,17 +277,16 @@ int benchmark(PGMImg *image, FILE *file) {
         fprintf(stdout, "%7d %11.3f %8.2fx\n", counts[c], average, first / average);
     }
 
-    // loading: how long reading all the pixels from the file takes (one fread).
+    // loading: how long reading all the pixels from the file takes (one fread, or reading the numbers for P2).
     // its the same for every thread count, so it only gets timed once
-    size_t size = (size_t) image->width * image->height;
     double load_total = 0.0;
     for (int run = 0; run < 20; run++) {
         struct timespec start, end;
         fseek(file, pixels_at, SEEK_SET);
         clock_gettime(CLOCK_MONOTONIC, &start);
-        size_t got = fread(out, 1, size, file);
+        int failed = read_pixels(image, file, out); // out has room for 4 bytes per pixel, this needs 1
         clock_gettime(CLOCK_MONOTONIC, &end);
-        if (got == size) {
+        if (failed == 0) {
             load_total += elapsed_ms(start, end);
         }
     }

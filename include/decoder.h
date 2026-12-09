@@ -23,7 +23,7 @@ typedef struct {
 
 extern int show_threads; // -v: 1 makes each thread color the pixels it did, so you can see how the image got split up
 
-PGMImg *load_image(FILE *file); // NULL if the file isnt a P5 pgm
+PGMImg *load_image(FILE *file); // NULL if the file isnt a P5 or P2 pgm
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps); // 1 if pixels are missing or theres not enough memory
 int benchmark(PGMImg *image, FILE *file); // prints decode times for 1 to 16 threads, 1 if the pixels cant be read
 

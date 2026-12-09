@@ -58,6 +58,10 @@ Dark images (max gray below 255) get stretched with `* 255 / max`, but we skip t
 - `read_word` reads the width and height, so the header can be on one line (`P5 640 480 255`) or a few
 - the max gray used `read_until(file, '\n')` to keep Windows line endings (`\r\n`) working, but then a single space after the max instead of a new line didnt work (the spec allows it, and the README even says the header can be on one line). now all three numbers go through `read_number_from` (`read_word` + `strtol`, so `640abc` gets rejected too) and after the max gray we skip exactly one space or new line, or `\r\n`. `read_until` isnt used anymore so it's gone
 
+## P2 and 16 bit pgms
+
+we only did binary 8 bit pgms at first, but a lot of the sample pgms online are P2 (the pixels written out as text numbers) and ImageMagick makes 16 bit ones (max gray 65535, two bytes per pixel, bigger byte first) out of 16 bit pngs. they're still pgms so now we read them too: `read_pixels` turns either kind into one byte per pixel before the threads start, so the thread part didn't change. 16 bit gets scaled down to 0 to 255 there, so the threads only stretch when the max is under 255 now. P2 is a lot slower to read (`fscanf` for every number), but those files are usually small.
+
 ## Window and drawing
 
 `SDL_RenderSetLogicalSize` keeps the picture's shape when you resize the window, and the window starts at the image's shape.
@@ -76,7 +80,7 @@ sound and frames start together and restart together when the frames loop, but t
 
 ## Testing
 
-- `test.sh` - 19 quick tests. good images keep their window open so it closes them with `kill` (SDL turns that into a normal quit) and checks what they printed.
+- `test.sh` - quick tests with good and broken files. good images keep their window open so it closes them with `kill` (SDL turns that into a normal quit) and checks what they printed.
 - windows: i didnt have a windows computer, so built the .exe on the mac with mingw (from brew) and the windows SDL2 from libsdl.org, then ran it with Wine. all tests passed. found a bug: on windows sdl2-config adds `-mwindows`, which makes a program with no console, so metrics wouldnt show up in cmd or powershell. the Makefile adds `-mconsole` there now.
 - ran it under leaks, valgrind, AddressSanitizer and ThreadSanitizer on the Mac and a Linux VM, and threw thousands of broken pgm and wav files at the decoders. nothing crashed or leaked.
 - other bugs we found on the way: the arguments were backwards (`strcmp` gives 0 when they match, easy to forget), `-t` wasnt being used properly, the Makefile didnt rebuild after changing a header, and Linux `.o` files were in git so it wouldnt build on a Mac.

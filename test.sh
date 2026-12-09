@@ -71,6 +71,8 @@ mkdir -p test_files/frames test_files/empty
 printf 'P5\n# made by gimp\n4 2\n255\n\000\100\200\377\377\200\100\000' > test_files/comment.pgm
 printf 'P5 4 2 255\n\000\100\200\377\377\200\100\000' > test_files/oneline.pgm
 printf 'P5\n2 2\n15\n\000\005\012\017' > test_files/dark.pgm
+printf 'P2\n# the pixels written out as numbers\n4 2\n255\n0 64 128 255\n255 128 64 0\n' > test_files/plain.pgm
+printf 'P5\n2 2\n65535\n\000\000\100\000\200\000\377\377' > test_files/deep.pgm
 printf 'P5\n4 4\n255\n\000\000\000' > test_files/short.pgm
 printf 'this is not a picture\n' > test_files/notes.txt
 printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
@@ -88,6 +90,8 @@ shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -
 shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
 shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm
 shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
+shows "a plain text (P2) pgm loads" "Time:" -u test_files/plain.pgm
+shows "a 16 bit pgm loads" "Time:" -u test_files/deep.pgm
 shows "-s plays a folder of frames and times them" "Frames:" -s test_files/frames -f 30
 shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
 shows "-h prints the help" "usage" -h

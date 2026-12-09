@@ -1,6 +1,6 @@
 # image-decoder
 
-Reads grayscale PGM images (binary P5) with our own decoder, converts the pixels to color on multiple threads straight into the window's texture, and shows the image in an SDL2 window.
+Reads grayscale PGM images (binary P5 or plain text P2, 8 or 16 bit) with our own decoder, converts the pixels to color on multiple threads straight into the window's texture, and shows the image in an SDL2 window.
 
 ## Building
 
@@ -36,7 +36,7 @@ With `-v` every thread colors the pixels it converted (red, green, blue, yellow,
 
 Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600, and small images are made bigger so you can see them) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 
-Bad arguments, files that aren't P5 PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped.
+Bad arguments, files that aren't PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped. 16 bit PGMs (max gray over 255) get shown as 8 bit gray, since that's what the screen shows anyway.
 
 ## Playing frames like a gif
 
@@ -94,7 +94,7 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 ## Files
 
 - `src/main.c`: `read_arguments` reads the options, `main` loads the image and picks what to do
-- `src/decoder.c`: `load_image` reads the header, `decode` reads the pixels and `convert_on_threads` splits them across threads, `benchmark` is `-b`
+- `src/decoder.c`: `load_image` reads the header, `read_pixels` reads the pixels (P5 or P2, 8 or 16 bit), `convert_on_threads` splits them across threads, `benchmark` is `-b`
 - `src/decoder_utils.c`: `read_number_from`, `read_word` and `skip_comments` for reading the header, `elapsed_ms` for timing
 - `src/renderer.c`: `render` sets up the window and texture and decodes into it, `play` is the window loop (drawing, frames, sound)
 - `src/wav.c`: `load_wav` reads an uncompressed wav file (the "fmt " and "data" chunks) for `-a`
