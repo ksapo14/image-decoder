@@ -195,8 +195,12 @@ void close_all(SDL_Window *window, SDL_Renderer *renderer, SDL_Texture *texture,
     if (texture != NULL) {
         SDL_DestroyTexture(texture);
     }
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    if (renderer != NULL) {
+        SDL_DestroyRenderer(renderer);
+    }
+    if (window != NULL) {
+        SDL_DestroyWindow(window);
+    }
     SDL_Quit();
 }
 
@@ -243,13 +247,24 @@ void play(SDL_Renderer *renderer, SDL_Texture *texture, PGMImg *image, int num_t
 // sets up the window, decodes the first image into it and opens the sound (-a), then plays until it's closed.
 // returns 1 if something failed
 int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, char *sound) {
-    SDL_Init(SDL_INIT_VIDEO);
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) { // like over ssh with no screen
+        fprintf(stderr, "Could Not Open Window: %s\n", SDL_GetError());
+        return 1;
+    }
     SDL_Window *window = open_window(image);
-    SDL_Renderer *renderer = SDL_CreateRenderer(
-        window,
-        -1,
-        0 // 0 picks the gpu renderer if there is one, otherwise software (SDL_RENDERER_ACCELERATED failed with no gpu)
-    );
+    SDL_Renderer *renderer = NULL;
+    if (window != NULL) {
+        renderer = SDL_CreateRenderer(
+            window,
+            -1,
+            0 // 0 picks the gpu renderer if there is one, otherwise software (SDL_RENDERER_ACCELERATED failed with no gpu)
+        );
+    }
+    if (renderer == NULL) {
+        fprintf(stderr, "Could Not Open Window: %s\n", SDL_GetError());
+        close_all(window, NULL, NULL, 0, NULL);
+        return 1;
+    }
     SDL_Texture *texture = make_texture(renderer, image);
     if (texture == NULL) {
         fprintf(stderr, "Could Not Create Texture: %s\n", SDL_GetError());
