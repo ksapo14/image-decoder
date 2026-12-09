@@ -151,13 +151,20 @@ void draw(SDL_Renderer *renderer, SDL_Texture *texture) {
     SDL_RenderPresent(renderer);
 }
 
-// waits until the next frame is due, going by the clock so playing doesnt slowly fall behind
-void wait_for_frame(Uint32 start_ticks, int frame, int fps) {
+// waits until the next frame is due, going by the clock so playing doesnt slowly fall behind.
+// it waits a little at a time and checks the window in between, so at a low fps (like -f 1) closing it still
+// works right away. returns 1 if the window got closed while waiting
+int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
     Uint32 due = start_ticks + frame * 1000 / fps;
     Uint32 now = SDL_GetTicks();
-    if (now < due) {
-        SDL_Delay(due - now);
+    while (now < due) {
+        if (window_closed() == 1) {
+            return 1;
+        }
+        SDL_Delay(due - now < 16 ? due - now : 16);
+        now = SDL_GetTicks();
     }
+    return 0;
 }
 
 // loads the next frame of the folder. after the last one it goes back to the first like a gif,
@@ -210,7 +217,9 @@ void play(SDL_Renderer *renderer, SDL_Texture *texture, PGMImg *image, int num_t
         Uint64 draw_end = SDL_GetPerformanceCounter();
 
         if (folder[0] != '\0') {
-            wait_for_frame(start_ticks, frame, fps);
+            if (quit == 1 || wait_for_frame(start_ticks, frame, fps) == 1) {
+                break; // closed, so dont wait for or load another frame
+            }
             Uint64 load_start = SDL_GetPerformanceCounter();
             frame = next_frame(folder, frame, &start_ticks, image, texture, num_threads, audio, wav);
 
