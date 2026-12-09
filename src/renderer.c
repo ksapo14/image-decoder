@@ -61,6 +61,12 @@ SDL_Window *open_window(PGMImg *image) {
         window_w = window_w * 600 / window_h;
         window_h = 600;
     }
+    // small images get doubled until one side is at least 300, otherwise a 4 x 2 image would be a 4 x 2 window
+    // you can barely see (SDL scales the picture up to fill it)
+    while (window_w < 300 && window_h < 300) {
+        window_w *= 2;
+        window_h *= 2;
+    }
 
     return SDL_CreateWindow(
         "pgmview",
