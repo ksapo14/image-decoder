@@ -28,6 +28,16 @@ void print_help(void) {
     fprintf(stdout, "esc or q closes the window\n");
 }
 
+// turns the number after -t or -f into an int. -1 if it isnt a whole number, so 2.5 or 4abc dont get through
+int read_number(char *text) {
+    char *end = NULL;
+    long value = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || value < 0 || value > 1000000) {
+        return -1;
+    }
+    return (int) value;
+}
+
 // reads the arguments into opt. a bad one prints an error and exits with 1
 void read_arguments(int argc, char **argv, Options *opt) {
     opt->num_threads = 4;
@@ -49,7 +59,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
             }
             i++; // skip the value we just used
         } else if (strcmp(argv[i],"-t") == 0 && i + 1 < argc) {
-            opt->num_threads = atoi(argv[i+1]);
+            opt->num_threads = read_number(argv[i+1]);
             if (opt->num_threads < 1 || opt->num_threads > 64) { // cap it so a typo like -t 10000 doesnt make 10000 threads
                 fprintf(stderr, "Invalid Argument For Tag -t\n");
                 exit(1);
@@ -64,7 +74,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
             }
             i++;
         } else if (strcmp(argv[i],"-f") == 0 && i + 1 < argc) {
-            opt->fps = atoi(argv[i+1]);
+            opt->fps = read_number(argv[i+1]);
             if (opt->fps < 1 || opt->fps > 60) {
                 fprintf(stderr, "Invalid Argument For Tag -f\n");
                 exit(1);
@@ -82,7 +92,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
             opt->bench = 1;
         } else if (strcmp(argv[i],"-v") == 0) {
             opt->show_threads = 1;
-        } else if (strcmp(argv[i],"-h") == 0) {
+        } else if (strcmp(argv[i],"-h") == 0 || strcmp(argv[i],"--help") == 0) {
             print_help();
             exit(0);
         } else if (argv[i][0] != '-' && opt->imageurl[0] == '\0' && strlen(argv[i]) < 200) {
