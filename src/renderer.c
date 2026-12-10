@@ -186,7 +186,7 @@ static void start_sound(SDL_AudioDeviceID audio, WavSound *wav) {
 static int window_closed(void) {
     SDL_Event event;
     int quit = 0;
-    while (SDL_PollEvent(&event)){
+    while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) {
             quit = 1;
         }

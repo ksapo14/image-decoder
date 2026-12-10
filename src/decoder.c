@@ -140,7 +140,7 @@ static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pit
 
     int space = 0; // space already decoded before going to start
 
-    struct timespec start,end;
+    struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
 
     for (int i = 0; i < num_threads; i++) {
@@ -148,7 +148,7 @@ static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pit
         if (i < remainder) {
             len = split + 1;
         }
-        
+
         portion[i].image = image;
         portion[i].raw = raw;
         portion[i].out = (uint8_t *) out;
@@ -174,7 +174,7 @@ static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pit
     free(threads);
     free(portion);
 
-    return elapsed_ms(start,end);
+    return elapsed_ms(start, end);
 }
 
 // Params: value - one pixel as read from the file | maximum_g - the image's max gray
@@ -238,7 +238,6 @@ static int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
 
 // read_pixels gets every pixel as one byte first, then convert_on_threads splits the converting across the threads
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
-
     uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
     if (raw == NULL) { // not enough memory for an image this big
         return 1;
@@ -260,7 +259,7 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     int split = (image->width * image->height) / num_threads;
     int remainder = (image->width * image->height) % num_threads;
     if (remainder) {
-        *steps = split+1;
+        *steps = split + 1;
     } else {
         *steps = split;
     }

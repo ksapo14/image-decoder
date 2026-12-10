@@ -21,7 +21,7 @@ typedef struct {
 // Params: None
 // Return: None
 // prints every option and what it does (for -h or --help)
-void print_help(void) {
+static void print_help(void) {
     fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b] [-v] [-c]\n");
     fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
     fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
@@ -39,7 +39,7 @@ void print_help(void) {
 // Params: text - the number after -t or -f, as text
 // Return: the number, or -1 if it isnt a whole number (so 2.5 or 4abc dont get through)
 // turns the number after -t or -f into an int
-int read_number(char *text) {
+static int read_number(char *text) {
     char *end = NULL;
     long value = strtol(text, &end, 10);
     if (end == text || *end != '\0' || value < 0 || value > 1000000) {
@@ -52,7 +52,7 @@ int read_number(char *text) {
 // Return: 0 if everything got deleted (or there was nothing to delete), 1 if something couldnt be deleted
 // -c: deletes what make_frames.sh made (the .pgm frames and sound.wav) so a long video doesnt keep taking up space.
 // anything else in frames stays
-int clear_frames(void) {
+static int clear_frames(void) {
     DIR *frames_dir = opendir("frames");
     if (frames_dir == NULL) {
         if (errno == ENOENT) {
@@ -92,7 +92,7 @@ int clear_frames(void) {
 // Params: dest - where the path goes | size - how many bytes dest has | value - the path after the tag | tag - the tag, for the error
 // Return: None
 // copies the path after -u, -s or -a into dest. a path too long to fit prints an error and exits with 1
-void copy_path(char *dest, size_t size, char *value, char *tag) {
+static void copy_path(char *dest, size_t size, char *value, char *tag) {
     if (strlen(value) >= size) {
         fprintf(stderr, "Invalid Argument For Tag %s (the path is too long)\n", tag);
         exit(1);
@@ -103,7 +103,7 @@ void copy_path(char *dest, size_t size, char *value, char *tag) {
 // Params: value - the number after the tag, as text | min - smallest number allowed | max - biggest number allowed | tag - the tag, for the error
 // Return: the number
 // reads the number after -t or -f. if it isnt a whole number from min to max it prints an error and exits with 1
-int read_number_in_range(char *value, int min, int max, char *tag) {
+static int read_number_in_range(char *value, int min, int max, char *tag) {
     int number = read_number(value);
     if (number < min || number > max) {
         fprintf(stderr, "Invalid Argument For Tag %s\n", tag);
@@ -116,7 +116,7 @@ int read_number_in_range(char *value, int min, int max, char *tag) {
 // fps_given - gets set to 1 when it reads -f
 // Return: 1 if it used the argument after it as its value (so the caller skips that one), 0 if not
 // reads one argument (and its value) into opt. -c and -h do their thing and exit, a bad argument prints an error and exits with 1
-int read_one_argument(int argc, char **argv, int i, Options *opt, int *fps_given) {
+static int read_one_argument(int argc, char **argv, int i, Options *opt, int *fps_given) {
     char *arg = argv[i];
     char *value = i + 1 < argc ? argv[i + 1] : NULL; // tags like -t need a value after them
 
@@ -158,7 +158,7 @@ int read_one_argument(int argc, char **argv, int i, Options *opt, int *fps_given
 // Params: opt - the options from the arguments | fps_given - 1 if -f was given
 // Return: None
 // catches options that dont make sense together. prints an error and exits with 1 if it finds one
-void check_combinations(Options *opt, int fps_given) {
+static void check_combinations(Options *opt, int fps_given) {
     // -s plays a folder instead of one image, so giving both is a mistake (one of them would just get ignored)
     if (opt->folder[0] != '\0' && opt->imageurl[0] != '\0') {
         fprintf(stderr, "Invalid Argument: give an image or -s with a folder, not both\n");
@@ -174,7 +174,7 @@ void check_combinations(Options *opt, int fps_given) {
 // Params: argc - how many arguments there are | argv - the arguments | opt - where the options go
 // Return: None
 // fills opt with the defaults, then reads the arguments into it. a bad one prints an error and exits with 1
-void read_arguments(int argc, char **argv, Options *opt) {
+static void read_arguments(int argc, char **argv, Options *opt) {
     opt->num_threads = 4;
     opt->imageurl[0] = '\0';
     opt->folder[0] = '\0';
@@ -198,7 +198,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
 // Params: path - the image that couldnt be opened | opt - the options, to know if it came from -s
 // Return: None
 // says which file couldnt be opened and why, with how to fix the usual mistakes
-void explain_missing_image(char *path, Options *opt) {
+static void explain_missing_image(char *path, Options *opt) {
     int error = errno; // saved, since stat below can change it
     struct stat info;
     if (opt->folder[0] != '\0' && stat(opt->folder, &info) != 0) {
@@ -219,7 +219,7 @@ void explain_missing_image(char *path, Options *opt) {
 // the commands we print have to work when they're copied, so a name with spaces or other odd characters
 // (like "my photo (1).jpg") gets quotes around it. names like assets/photo.pgm stay as they are.
 // single quotes if it has $ ` " \ or ! in it, since the shell still reads those inside double quotes
-char *quote_for(char *path) {
+static char *quote_for(char *path) {
     size_t safe = strspn(path, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/+");
     if (path[safe] == '\0') {
         return "";
@@ -234,7 +234,7 @@ char *quote_for(char *path) {
 // Return: None
 // load_image only says no, so this looks at the first bytes of the file to say what it actually is and how to
 // fix it (most kinds of files always start the same way, like a png starts with \x89PNG and a mp4 has ftyp in it)
-void explain_bad_image(FILE *file, char *path) {
+static void explain_bad_image(FILE *file, char *path) {
     unsigned char start[12] = { 0 };
     rewind(file);
     size_t got = fread(start, 1, sizeof(start), file);
@@ -281,7 +281,7 @@ void explain_bad_image(FILE *file, char *path) {
 // Params: path - the image to open | opt - the options, to explain what went wrong
 // Return: the open file, or NULL if it couldnt be opened (after saying why)
 // opens the image. a folder, or a file that isnt there, gets an error that says what to do instead
-FILE *open_image(char *path, Options *opt) {
+static FILE *open_image(char *path, Options *opt) {
     // on mac and linux a folder opens like a file (it just has nothing in it), so check for that first
     struct stat info;
     if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
@@ -300,7 +300,7 @@ FILE *open_image(char *path, Options *opt) {
 // Params: image - the header load_image read | file - the image file, right after the header | opt - the options
 // Return: 0 if it worked, 1 if something failed
 // with -b times the decode with 1 to 16 threads, otherwise decodes the image into a window and shows it
-int show_or_time(PGMImg *image, FILE *file, Options *opt) {
+static int show_or_time(PGMImg *image, FILE *file, Options *opt) {
     if (opt->bench == 1) {
         int result = benchmark(image, file);
         if (result != 0) {

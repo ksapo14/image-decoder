@@ -2,7 +2,6 @@
 objects/
 pgmview
 pgmview.exe
-imgout
 
 # made by test.sh while it runs
 test_files/
