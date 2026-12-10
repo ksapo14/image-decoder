@@ -10,6 +10,12 @@ picture=$1
 name=$(basename "$picture")
 out=${2:-${name%.*}.pgm}
 
+# ensure image goes to assets
+case "$out" in
+    */*) ;;
+    *) out="assets/$out" ;;
+esac
+
 if [ ! -f "$picture" ]; then
     echo "cant find $picture"
     exit 1
