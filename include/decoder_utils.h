@@ -4,7 +4,7 @@
 #include <time.h>
 
 // Params: file - the file that is to get read from
-// Return: String of the word that was read from file
+// Return: String of the word that was read from file, NULL if theres not enough memory
 // Reads until end of word whether thats a space, newline, tab or eof
 char *read_word(FILE *file);
 

@@ -33,6 +33,10 @@ WavSound *load_wav(char *path) {
     }
 
     WavSound *sound = calloc(1, sizeof(WavSound));
+    if (sound == NULL) {
+        fclose(file);
+        return NULL;
+    }
     int format = 0;
     uint8_t chunk[8];
     while (sound->samples == NULL && fread(chunk, 1, 8, file) == 8) {

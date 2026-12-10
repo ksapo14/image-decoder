@@ -123,12 +123,17 @@ static void touch_rows(PGMImg *image, void *out, int pitch) {
 
 // Params: image - image dimensions | raw - grayscale pixel buffer | out - argb output buffer | pitch - bytes in one row of out |
 // num_threads - number of SDL threads to start
-// Return: elapsed time ms for conversion
+// Return: elapsed time ms for conversion, -1 if theres not enough memory to start the threads
 // splits the pixels evenly across num_threads SDL threads that each convert their own part into out,
 // then waits for all of them
 static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads) {
     SDL_Thread **threads = malloc(num_threads * sizeof(SDL_Thread *));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
+    if (threads == NULL || portion == NULL) { // not enough memory, decode says so
+        free(threads);
+        free(portion);
+        return -1;
+    }
 
     int split = (image->width * image->height) / num_threads; // evenly splitting image
     int remainder = (image->width * image->height) % num_threads;
@@ -247,6 +252,9 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     touch_rows(image, out, pitch);
     *time_out = convert_on_threads(image, raw, out, pitch, num_threads);
     free(raw);
+    if (*time_out < 0) { // not enough memory to start the threads
+        return 1;
+    }
 
     // steps: the most pixels any one thread had to convert
     int split = (image->width * image->height) / num_threads;

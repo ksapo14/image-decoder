@@ -6,6 +6,9 @@
 // the space or newline after it is left in the file, the max gray needs to know which one it was
 char *read_word(FILE *file) {
     char *output_str = malloc(32 * sizeof(char)); // numbers in a header are short
+    if (output_str == NULL) {
+        return NULL;
+    }
     int count = 0;
     int c = fgetc(file);
     while (c != EOF && c != ' ' && c != '\t' && c != '\n' && c != '\r' && count < 31) {
@@ -21,6 +24,9 @@ char *read_word(FILE *file) {
 int read_number_from(FILE *file) {
     skip_comments(file);
     char *word = read_word(file);
+    if (word == NULL) { // out of memory, which load_image treats like a broken header
+        return -1;
+    }
     char *end = NULL;
     long value = strtol(word, &end, 10);
     if (end == word || *end != '\0' || value < 0 || value > 1000000) {
