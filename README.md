@@ -22,7 +22,7 @@ Run it from this folder, since the default image is `./assets/1080pmountains.pgm
 ./pgmview                                    # default image, 4 threads
 ./pgmview assets/480pwaterfall.pgm           # pick the image (or -u assets/480pwaterfall.pgm)
 ./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
-./pgmview -u assets/4kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads and loading the file, no window
+./pgmview -u assets/8kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads and loading the file, no window
 ./pgmview assets/1080pmountains.pgm -t 6 -v  # each thread's part of the image gets its own color
 ./pgmview -h                                 # all the options
 ```
@@ -98,7 +98,7 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 | 480pwaterfall.pgm | 728 x 410 |
 | 720pnaturebg.pgm | 1280 x 720 |
 | 1080pmountains.pgm | 1920 x 1080 |
-| 4kscene.pgm | 7680 x 4320 (this one is actually 8K) |
+| 8kscene.pgm | 7680 x 4320 |
 
 ## Files
 
