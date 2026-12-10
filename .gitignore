@@ -8,4 +8,4 @@ imgout
 test_files/
 
 # made by make_frames.sh (videos turn into a lot of big files)
-frames/*
+frames/
