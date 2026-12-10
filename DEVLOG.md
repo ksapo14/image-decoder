@@ -6,23 +6,23 @@ all the stuff we tried and stuck to the wall. numbers are from a Mac with 18 cor
 
 ```
 main (main.c) - reads the arguments
-  load_image - reads the header: P5, width, height, max gray
+  load_image - reads the header: P5 or P2, width, height, max gray
   render - makes a hidden window and an ARGB8888 texture
-    decode - reads the pixels with one fread, then splits them across SDL threads.
+    decode - reads the pixels (one fread for a normal P5), then splits them across SDL threads.
                       - each thread turns its gray bytes into colors right in the texture
+    load_wav (wav.c) - with -a, reads the wav so SDL can play it
     show the window - then loop: events, draw, and with -s load the next frame when it's due
-  load_wav (wav.c) - with -a, reads the wav so SDL can play it
 ```
 
 A gray pixel is 1 byte in the file and 4 bytes on screen (alpha, red, green, blue with red = green = blue). That conversion is the part that grows with the image, so threads make it faster.
 
 ## Waiting for the threads (do we need semaphores?)
 
-tried detached threads w/ counter & a semaphore isntead of js joining eahc thread:
+tried detached threads w/ counter & a semaphore instead of just joining each thread:
 
-| 642 x 350, ms | join | counter | semaphore 
+| 642 x 350, ms | join | counter | semaphore
 |---|---|---|---|
-| 4 threads | 0.042 | 0.038 | 0.037 
+| 4 threads | 0.042 | 0.038 | 0.037
 | 16 threads | 0.100 | 0.089 | 0.095
 
 Join, counter and semaphore are all about the same, because they all just wait for the same work, and we need every thread done before we can draw anyway. So we kept joining. Two more reasons:
@@ -32,7 +32,7 @@ Join, counter and semaphore are all about the same, because they all just wait f
 
 ## Threads: pthreads, then SDL threads
 
-we initially used pthreads. In the proposal we did specifically say SDL2 threads, so we switched (`SDL_CreateThread` / `SDL_WaitThread`). This is more of just a faithful accuracy change if anything I think doing the pthread impl feels better than SDL2 but what can you do. In terms of the specs, big images time the same. Small ones are about 10 to 30 microsec (dont want to type out mu) slower because SDL threads take a little longer to start. If a thread can't start, its rows get done on the main thread.
+we initially used pthreads. In the proposal we did specifically say SDL2 threads, so we switched (`SDL_CreateThread` / `SDL_WaitThread`). This is more of just a faithful accuracy change if anything I think doing the pthread impl feels better than SDL2 but what can you do. In terms of the specs, big images time the same. Small ones are about 10 to 30 microsec (dont want to type out mu) slower because SDL threads take a little longer to start. If a thread can't start, its pixels get done on the main thread.
 
 ## Decoding straight into the texture
 
@@ -46,13 +46,12 @@ This one had me confused. With `-O2`, 8K took 8.7 ms with 16 threads but 4.6 ms 
 
 ## The conversion loop
 
-Each thread gets a range of pixels, not whole rows, so its range can start and end in the middle of a row. Our first version kept a column counter and checked for the end of the row on every pixel. That was up to 2 times slower, because the compiler can't speed up a loop like that (this is a bit of a rabbit hole but it turns out the way compiler optimizations work for these things is they try to process 16 or 32 pixels at once using SIMD instructions; it likes flat predicatable loops but if you add control flow or make the pointers jump the compiler cna no longer do that safely. We seek to minimize the number of scalar instructions per pixel). 
+Each thread gets a range of pixels, not whole rows, so its range can start and end in the middle of a row. Our first version kept a column counter and checked for the end of the row on every pixel. That was up to 2 times slower, because the compiler can't speed up a loop like that (this is a bit of a rabbit hole but it turns out the way compiler optimizations work for these things is they try to process 16 or 32 pixels at once using SIMD instructions; it likes flat predictable loops but if you add control flow or make the pointers jump the compiler can no longer do that safely. We seek to minimize the number of scalar instructions per pixel).
 
-Dark images (max gray below 255) get stretched with `* 255 / max`, but we skip that divide when the max is 255 (which is almost always), so normal images are fine. 
+Dark images (max gray below 255) get stretched with `* 255 / max`, but we skip that divide when the max is 255 (which is almost always), so normal images are fine.
 
 ## Reading the header
 
-`read_until`:
 - `read_until` looped forever at the end of a broken file, now it gives up
 - `skip_comments` skips `#` lines and spaces anywhere in the header
 - `read_word` reads the width and height, so the header can be on one line (`P5 640 480 255`) or a few
@@ -68,10 +67,10 @@ we only did binary 8 bit pgms at first, but a lot of the sample pgms online are 
 
 ## Frames and timing
 
-`-s` plays numbered frames like a gif. first version waited `1000 / fps` ms after each frame, but loading and drawing take time too, so it ran about 4% slow (28.9 fps when we asked for 30). Now each frame waits until it's due by the clock, which gives 29.99. That matters once there's sound, because the sound plays at exactly the right speed and even if its off by a little bit it is noticeable. 
+`-s` plays numbered frames like a gif. first version waited `1000 / fps` ms after each frame, but loading and drawing take time too, so it ran about 4% slow (28.9 fps when we asked for 30). Now each frame waits until it's due by the clock, which gives 29.99. That matters once there's sound, because the sound plays at exactly the right speed and even if its off by a little bit it is noticeable.
 
 When it stops we print the average and slowest frame time. A 480 x 360 video at 60 fps came out at 0.72 ms per frame on average (1.28 ms slowest), way under the 16.7 ms a 60 fps frame gets.
- 
+
 ## Sound
 
 started w/ `SDL_LoadWAV`, but since the whole point of the project is decoding stuff ourselves we wrote our own (`wav.c`). a wav is "RIFF", the size, "WAVE", then a bunch of chunks that each have a 4 letter name and a size. we only need "fmt " (rate, channels, bits) and "data" (the samples), everything else gets skipped (ffmpeg likes to add a "LIST" chunk). checked it against `SDL_LoadWAV` on a bunch of wavs and the bytes came out the same. it only does plain 8 and 16 bit, which is what `make_frames.sh` makes anyway.

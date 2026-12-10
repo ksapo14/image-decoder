@@ -21,7 +21,7 @@ make
 ./test.sh
 ```
 
-If there's no `error`, it worked. The tests run pgmview with variations of good and broken files, and finish in a few seconds. If something seems off later, `make clean` then `make` rebuilds everything. (On Windows the program is `pgmview.exe`, but `./pgmview` still runs it.)
+If `make` shows no `error` and the tests end with `0 failed`, it worked. The tests run pgmview with variations of good and broken files, and finish in a few seconds. If something seems off later, `make clean` then `make` rebuilds everything. (On Windows the program is `pgmview.exe`, but `./pgmview` still runs it.)
 
 ## Running
 
