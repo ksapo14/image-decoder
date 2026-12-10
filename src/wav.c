@@ -3,8 +3,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Params: bytes - buffer containing the value | count - num of bytes to read
+// Return: Decoded integer from little endian
 // numbers in a wav file are little endian (lowest byte first)
-uint32_t read_le(uint8_t *bytes, int count) {
+static uint32_t read_le(uint8_t *bytes, int count) {
     uint32_t value = 0;
     for (int i = count - 1; i >= 0; i--) {
         value = (value << 8) | bytes[i];

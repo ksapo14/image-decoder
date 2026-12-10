@@ -3,11 +3,6 @@
 #include <stdio.h>
 #include <time.h>
 
-// Params: file - the file that is read from | symbol - the character to read until
-// Return: String of what was read until symbol
-// Reads the file in for characters until a symbol delimiter
-char *read_until(FILE *file, char symbol);
-
 // Params: file - the file that is to get read from
 // Return: String of the word that was read from file
 // Reads until end of word whether thats a space, newline, tab or eof

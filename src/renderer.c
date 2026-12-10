@@ -8,9 +8,12 @@
 #include "../include/decoder.h"
 #include "../include/wav.h"
 
+// Params: image - pgm header info | file - pgm file to read from | texture - destination sdl texture | num_threads - amount of decoding threads |
+// time_decode - stores decoding time in ms | steps - amount of steps in decoding
+// Return: 0 for success, 1 if decoding fails, 2 lock texture does not work
 // locks the texture and decodes the image straight into its memory, so there's no second copy of the pixels.
 // returns 0 if it worked, 1 if the pixels are missing (or out of memory), 2 if the texture couldnt be locked
-int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num_threads, double *time_decode, int *steps) {
+static int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num_threads, double *time_decode, int *steps) {
     void *pixels = NULL;
     int pitch = 0;
 
@@ -23,9 +26,12 @@ int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num
     return result;
 }
 
+// Params: folder - folder containing numbered files | frame - frame number to load | first - first frame header | texture - destination texture |
+// num_threads - number of decoding threads
+// Return: 0 on success, 1 file cannot be opened, 2 if its not a pgm, isnt the same size as the first frame or cant be decoded
 // loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
 // returns 0 if it worked, 1 if that frame isnt there (the folder ended), 2 if its there but broken or isnt the same size as the first frame
-int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
+static int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
     char path[1024]; // the folder is at most 999 long (main.c), plus /00001.pgm
     snprintf(path, sizeof(path), "%s/%05d.pgm", folder, frame);
 
@@ -49,9 +55,11 @@ int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int
     return result;
 }
 
+// Params: image - pgm header info
+// Return: SDL window for rendering image pixels
 // makes the window at the image size, shrunk to fit in 1000 x 600 but with the same shape as the image.
 // it starts hidden until the image is decoded, so a bad file never flashes a window
-SDL_Window *open_window(PGMImg *image) {
+static SDL_Window *open_window(PGMImg *image) {
     int window_w = image->width;
     int window_h = image->height;
     if (window_w > 1000) {
@@ -87,10 +95,12 @@ SDL_Window *open_window(PGMImg *image) {
     );
 }
 
+// Params: renderer - renderer that draws the texture | image - header info
+// Return: SDL texture for image pixel data in memory
 // makes the texture the image gets decoded into, and draws at the image's real size so SDL scales it
 // and resizing the window keeps its shape (black bars fill the rest).
 // NULL if the image is bigger than the gpu allows (or the window/renderer failed)
-SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
+static SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
     SDL_Texture *texture = SDL_CreateTexture(
         renderer,
         SDL_PIXELFORMAT_ARGB8888,
@@ -104,10 +114,12 @@ SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
     return texture;
 }
 
+// Params: path - wav file to open | wav - where to store decoded sound
+// Return: SDL device id for sound playback
 // -a: decodes the wav with our own decoder (wav.c) and opens the sound card for it. only used when theres a sound,
 // so a computer with no sound card can still show images. returns 0 if something went wrong
 // (wav stays NULL if the file is the problem, and is loaded if just the sound card is)
-SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
+static SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
     // check the file is there first, so a typo in the name doesnt look like a problem with the wav
     FILE *file = fopen(path, "rb");
     if (file == NULL) {
@@ -141,15 +153,19 @@ SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
     return audio;
 }
 
+// Params: audio - open device id | wav - decoded sound to play
+// Return: None
 // plays the sound from the start (when the first frame goes up, and every time the frames loop)
-void start_sound(SDL_AudioDeviceID audio, WavSound *wav) {
+static void start_sound(SDL_AudioDeviceID audio, WavSound *wav) {
     SDL_ClearQueuedAudio(audio);
     SDL_QueueAudio(audio, wav->samples, wav->length);
     SDL_PauseAudioDevice(audio, 0);
 }
 
+// Params: None
+// Return: 1 if the window got closed or esc / q was pressed, 0 otherwise
 // returns 1 if the window got closed or esc / q was pressed
-int window_closed(void) {
+static int window_closed(void) {
     SDL_Event event;
     int quit = 0;
     while (SDL_PollEvent(&event)){
@@ -164,17 +180,21 @@ int window_closed(void) {
     return quit;
 }
 
+// Params: renderer - renderer for video | texture - texture containing current frame
+// Return: None
 // draws the texture in the window (SDL scales it to fit)
-void draw(SDL_Renderer *renderer, SDL_Texture *texture) {
+static void draw(SDL_Renderer *renderer, SDL_Texture *texture) {
     SDL_RenderClear(renderer);
     SDL_RenderCopy(renderer, texture, NULL, NULL);
     SDL_RenderPresent(renderer);
 }
 
+// Params: start_ticks - loops start time in ticks | frame - current number of frame | fps - target fps
+// Return: 1 when user requests to close window while waiting, 0 when next frame needs rendering
 // waits until the next frame is due, going by the clock so playing doesnt slowly fall behind.
 // it waits a little at a time and checks the window in between, so at a low fps (like -f 1) closing it still
 // works right away. returns 1 if the window got closed while waiting
-int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
+static int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
     Uint32 due = start_ticks + frame * 1000 / fps;
     Uint32 now = SDL_GetTicks();
     while (now < due) {
@@ -187,9 +207,13 @@ int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
     return 0;
 }
 
+// Params: folder - folder containing numbered files | frame - current number of frame | start_ticks - clock to reset on loop |
+// image - pgm header info | texture - destination texture | num_threads - number of threads in decoding | audio - device for playback |
+// wav - decoded sound if audio is active
+// Return: next frame number, 1 if looping back to beginning frame
 // loads the next frame of the folder. after the last one it goes back to the first like a gif,
 // and starts the clock and the sound over with it. returns the frame thats showing now
-int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_Texture *texture, int num_threads, SDL_AudioDeviceID audio, WavSound *wav) {
+static int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_Texture *texture, int num_threads, SDL_AudioDeviceID audio, WavSound *wav) {
     static int told = 0; // so a broken frame only gets printed once, not every time it loops
     frame++;
     int loaded = load_frame(folder, frame, image, texture, num_threads);
@@ -199,7 +223,6 @@ int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_
     }
     if (loaded != 0) {
         frame = 1;
-    
         load_frame(folder, frame, image, texture, num_threads);
         // only start the sound over if theres less than a second of it left (rate * channels * bits / 8 bytes).
         // with a long song and just a few frames it would restart every loop otherwise, so you'd only hear the start
@@ -211,8 +234,11 @@ int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_
     return frame;
 }
 
+// Params: window - window to close | renderer - renderer to clean up | texture - texture to clean up | audio - audio device to close |
+// wav - decoded sound to clean up
+// Return: None
 // closes the sound, the texture and the window, and shuts SDL down
-void close_all(SDL_Window *window, SDL_Renderer *renderer, SDL_Texture *texture, SDL_AudioDeviceID audio, WavSound *wav) {
+static void close_all(SDL_Window *window, SDL_Renderer *renderer, SDL_Texture *texture, SDL_AudioDeviceID audio, WavSound *wav) {
     if (audio != 0) {
         SDL_CloseAudioDevice(audio);
     }
@@ -231,9 +257,13 @@ void close_all(SDL_Window *window, SDL_Renderer *renderer, SDL_Texture *texture,
     SDL_Quit();
 }
 
+// Params: renderer - where pixels rendered | texture - texture holding first frame | image - first frame header |
+// num_threads - num of threads decoding | folder - frame stored here | fps - target fps | audio - audio device id |
+// wav - decoded sound when audio active
+// Return: None
 // shows the image until the window is closed. with -s it plays the folder frame by frame (with the sound),
 // and when it stops it prints how long a frame took to load and draw
-void play(SDL_Renderer *renderer, SDL_Texture *texture, PGMImg *image, int num_threads, char *folder, int fps, SDL_AudioDeviceID audio, WavSound *wav) {
+static void play(SDL_Renderer *renderer, SDL_Texture *texture, PGMImg *image, int num_threads, char *folder, int fps, SDL_AudioDeviceID audio, WavSound *wav) {
     int quit = 0;
     int frame = 1; // which frame of the folder is showing (with -s)
     Uint32 start_ticks = SDL_GetTicks(); // when frame 1 went up, every frame is timed from here

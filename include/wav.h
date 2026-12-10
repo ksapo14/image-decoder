@@ -12,11 +12,6 @@ typedef struct {
     uint32_t length;   // bytes in samples
 } WavSound;
 
-// Params: bytes - buffer containing the value | count - num of bytes to read
-// Return: Decoded integer from little endian
-// Reads in a little endiann value, necessary as least significant bit comes first
-uint32_t read_le(uint8_t *bytes, int count);
-
 // Params: path - path to wav file
 // Return: the wav loaded onto the structure
 // Get format and data from wav file

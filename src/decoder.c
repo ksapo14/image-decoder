@@ -56,8 +56,10 @@ PGMImg *load_image(FILE *file) {
     return image;
 }
 
+// Params: pixels - argb pixels to tint | from - starting pixel index | to - ending pixel index | thread - thread number
+// Return: None
 // -v: colors pixels from..to (already gray) with thread number thread's color, keeping how bright they are
-void tint_pixels(uint32_t *pixels, int from, int to, int thread) {
+static void tint_pixels(uint32_t *pixels, int from, int to, int thread) {
     uint32_t colors[6] = { 0xFF6060, 0x60FF60, 0x6080FF, 0xFFE060, 0x60FFFF, 0xFF60FF }; // red, green, blue, yellow, cyan, pink
     uint32_t color = colors[thread % 6];
     for (int x = from; x < to; x++) {
@@ -69,7 +71,10 @@ void tint_pixels(uint32_t *pixels, int from, int to, int thread) {
     }
 }
 
-int decode_portion(void *arg) {
+// Params: arg - pointer to DecodePortion that tells thread which pixels to convert
+// Return: zero when portion done
+// Converts grayscale pixels to argb format that can be outputted to SDL, tints them if thread colors with -v
+static int decode_portion(void *arg) {
     DecodePortion *portion = (DecodePortion *) arg;
     uint8_t *pict = portion->raw;
     int width = portion->image->width;
@@ -105,18 +110,23 @@ int decode_portion(void *arg) {
     return 0;
 }
 
+// Params: image - image to view dimensions from | out - argb output buffer | pitch - bytes before rows for rendering
+// Return: None
 // touches out once before timing. the first write to each page of the texture's memory is slow (the os has to set it up)
 // and with lots of threads they all wait on that, so this keeps Time about the conversion only.
 // row by row so we only write the image's part of each row, not past the end of the texture's memory
-void touch_rows(PGMImg *image, void *out, int pitch) {
+static void touch_rows(PGMImg *image, void *out, int pitch) {
     for (int y = 0; y < image->height; y++) {
         memset((uint8_t *) out + (size_t) y * pitch, 0, (size_t) image->width * sizeof(uint32_t));
     }
 }
 
+// Params: image - image dimensions | raw - grayscale pixel buffer | out - argb output buffer | pitch - bytes before rows |
+// num_threads - number of SDL threds to start
+// Return: elapsed time ms for conversion
 // splits the pixels evenly across num_threads SDL threads that each convert their own part into out,
 // then waits for all of them. returns how long that took in ms
-double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads) {
+static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads) {
     SDL_Thread **threads = malloc(num_threads * sizeof(SDL_Thread *));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
 
@@ -164,7 +174,7 @@ double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int
 
 // keeps a pixel from going past max gray, and turns a 16 bit one (max gray over 255) into 0 to 255.
 // with max gray up to 255 it stays as it is, the threads stretch those to 0 to 255 like for any P5
-uint8_t fit_gray(int value, int maximum_g) {
+static uint8_t fit_gray(int value, int maximum_g) {
     if (value < 0) {
         value = 0;
     }
@@ -180,7 +190,7 @@ uint8_t fit_gray(int value, int maximum_g) {
 // reads every pixel into raw, one byte each. a normal P5 (max gray up to 255) is already like that so its one fread.
 // a 16 bit P5 has two bytes per pixel (the bigger one first) and P2 has the numbers written out as text,
 // so those get turned into one byte here, before the threads start. returns 1 if the file ends before all the pixels
-int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
+static int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
     size_t count = (size_t) image->width * image->height;
 
     if (strcmp(image->encoding_type, "P2") == 0) {
@@ -262,7 +272,6 @@ int benchmark(PGMImg *image, FILE *file) {
         int steps = 0;
         for (int run = 0; run < 20; run++) {
             double time_decode = 0.0;
-     
             fseek(file, pixels_at, SEEK_SET);
             if (decode(image, file, out, pitch, counts[c], &time_decode, &steps) != 0) {
                 free(out);
