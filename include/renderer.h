@@ -49,7 +49,7 @@ int window_closed(void);
 // Params: renderer - renderer for video | texture - texture containing current frame
 // Return: None
 // Clears renderer, copies texture into renderer, then render the result in the window
-void draw(SDL_Renderer *renderer, SDL_Texture *texture)
+void draw(SDL_Renderer *renderer, SDL_Texture *texture);
 
 // Params: start_ticks - loops start time in ticks | frame - current number of frame | fps - target fps
 // Return: 1 when user requests to close window while waiting, 0 when next frame needs rendering

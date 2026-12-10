@@ -49,7 +49,7 @@ void touch_rows(PGMImg *image, void *out, int pitch);
 // num_threads - number of SDL threds to start
 // Return: elapsed time ms for conversion
 // Splits pixels between threads and converts into out, also returns time for the conversion
-double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads)
+double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads);
 
 // Params: image - pgm header information | file - pgm file that is being read from | out - argb output buffer | pitch - bytes before rows |
 // num_threads - number of threads used | time_out - stores conversion time in ms | steps - how many steps conversion took
