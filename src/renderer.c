@@ -199,13 +199,14 @@ int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_
     }
     if (loaded != 0) {
         frame = 1;
-        *start_ticks = SDL_GetTicks();
+    
         load_frame(folder, frame, image, texture, num_threads);
         // only start the sound over if theres less than a second of it left (rate * channels * bits / 8 bytes).
         // with a long song and just a few frames it would restart every loop otherwise, so you'd only hear the start
         if (audio != 0 && SDL_GetQueuedAudioSize(audio) < (Uint32) (wav->rate * wav->channels * wav->bits / 8)) {
             start_sound(audio, wav);
         }
+        *start_ticks = SDL_GetTicks();
     }
     return frame;
 }
