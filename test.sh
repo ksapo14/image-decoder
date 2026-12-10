@@ -81,7 +81,7 @@ explains() {
 
 # test files (printf writes the pixel bytes in octal)
 rm -rf test_files
-mkdir -p test_files/frames test_files/empty
+mkdir -p test_files/frames test_files/empty test_files/mixed
 printf 'P5\n# made by gimp\n4 2\n255\n\000\100\200\377\377\200\100\000' > test_files/comment.pgm
 printf 'P5 4 2 255\n\000\100\200\377\377\200\100\000' > test_files/oneline.pgm
 printf 'P5\n2 2\n15\n\000\005\012\017' > test_files/dark.pgm
@@ -93,6 +93,8 @@ printf '\211PNG\r\n\032\n' > test_files/photo.png # how every png starts
 printf '\000\000\000\030ftypisom' > test_files/clip.mp4 # and a mp4
 printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
 printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
+cp test_files/frames/00001.pgm test_files/mixed/00001.pgm
+printf 'P5\n4 1\n255\n\000\377\000\377' > test_files/mixed/00002.pgm # a different size than the first frame
 # a tiny wav: 8 bit, 1 channel, 8000 samples a second, 8 samples
 printf 'RIFF\054\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\100\037\000\000\001\000\010\000data\010\000\000\000\200\200\200\200\200\200\200\200' > test_files/beep.wav
 # the same but 24 bit, which our wav decoder doesnt do
@@ -110,6 +112,7 @@ shows "a plain text (P2) pgm loads" "Time:" -u test_files/plain.pgm
 shows "a 16 bit pgm loads" "Time:" -u test_files/deep.pgm
 shows "-s plays a folder of frames and times them" "Frames:" -s test_files/frames -f 30
 shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
+shows "a frame thats a different size gets named" "00002.pgm is broken" -s test_files/mixed
 shows "-h prints the help" "usage" -h
 shows "--help prints the help too" "usage" --help
 shows "-b times 1 to 16 threads and loading" "Load:" -b -u assets/480pwaterfall.pgm

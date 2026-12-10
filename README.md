@@ -49,7 +49,7 @@ pgmview only reads PGMs. If you give it something else (a png, jpg, gif, a color
 
 ## Playing frames like a gif
 
-`-s` plays a folder of numbered frames (`00001.pgm`, `00002.pgm`, ...) in order and goes back to the first after the last one, like a gif. `-f` sets the frames per second (1 to 60, default 30). Every frame has to be the same size as the first. When you close it, it prints how many frames it showed and the average and slowest time to load and draw one, which has to stay under 16.7 ms for 60 fps.
+`-s` plays a folder of numbered frames (`00001.pgm`, `00002.pgm`, ...) in order and goes back to the first after the last one, like a gif. `-f` sets the frames per second (1 to 60, default 30). Every frame has to be the same size as the first (if one isn't, or is broken, it says which one and goes back to the first frame there). When you close it, it prints how many frames it showed and the average and slowest time to load and draw one, which has to stay under 16.7 ms for 60 fps.
 
 ```
 ./pgmview -s frames            # 30 fps

@@ -24,7 +24,7 @@ int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num
 }
 
 // loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
-// returns 1 if that frame isnt there, is broken, or isnt the same size as the first frame
+// returns 0 if it worked, 1 if that frame isnt there (the folder ended), 2 if its there but broken or isnt the same size as the first frame
 int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
     char path[220];
     snprintf(path, sizeof(path), "%s/%05d.pgm", folder, frame);
@@ -34,12 +34,14 @@ int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int
         return 1;
     }
 
-    int result = 1;
+    int result = 2;
     PGMImg *image = load_image(file);
     if (image != NULL && image->width == first->width && image->height == first->height) {
         double time_decode = 0.0;
         int steps = 0;
-        result = decode_into_texture(image, file, texture, num_threads, &time_decode, &steps);
+        if (decode_into_texture(image, file, texture, num_threads, &time_decode, &steps) == 0) {
+            result = 0;
+        }
     }
 
     free(image);
@@ -179,8 +181,14 @@ int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
 // loads the next frame of the folder. after the last one it goes back to the first like a gif,
 // and starts the clock and the sound over with it. returns the frame thats showing now
 int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_Texture *texture, int num_threads, SDL_AudioDeviceID audio, WavSound *wav) {
+    static int told = 0; // so a broken frame only gets printed once, not every time it loops
     frame++;
-    if (load_frame(folder, frame, image, texture, num_threads) != 0) {
+    int loaded = load_frame(folder, frame, image, texture, num_threads);
+    if (loaded == 2 && told == 0) {
+        fprintf(stderr, "Frame %s/%05d.pgm is broken or isnt the same size as the first frame, so it goes back to the first frame there\n", folder, frame);
+        told = 1;
+    }
+    if (loaded != 0) {
         frame = 1;
         *start_ticks = SDL_GetTicks();
         load_frame(folder, frame, image, texture, num_threads);
