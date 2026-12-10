@@ -72,7 +72,7 @@ A video is just frames plus a sound. `-a` plays a wav file with the frames, star
 ./pgmview -s frames -f 30 -a frames/sound.wav
 ```
 
-`make_frames.sh` runs ffmpeg for you: it makes the gray frames (480 wide, so a long video doesnt fill up the disk) and `frames/sound.wav`, then prints the command to play them.
+`make_frames.sh` runs ffmpeg for you: it makes the gray frames (480 wide, so a long video doesnt fill up the disk) and `frames/sound.wav`, then prints the command to play them. To try it, `assets/nature.mp4` is a short video with sound and `assets/fractal.gif` is a short gif.
 
 `./pgmview -c` deletes the frames and `sound.wav` from the frames folder when you're done with them (anything else in there stays).
 
@@ -96,11 +96,13 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 
 | file | size |
 |---|---|
-| 480pstrawberry_image.pgm | 642 x 350 |
+| 480pstrawberry.pgm | 642 x 350 |
 | 480pwaterfall.pgm | 728 x 410 |
 | 720pnaturebg.pgm | 1280 x 720 |
 | 1080pmountains.pgm | 1920 x 1080 |
 | 8kscene.pgm | 7680 x 4320 |
+| fractal.gif | 400 x 225, a 3 second gif for `make_frames.sh` |
+| nature.mp4 | 1280 x 720, a 2 second video with sound for `make_frames.sh` |
 
 ## Files
 
