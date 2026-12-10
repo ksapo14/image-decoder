@@ -18,6 +18,9 @@ typedef struct {
     int show_threads;    // -v: color each thread's part of the image differently
 } Options;
 
+// Params: None
+// Return: None
+// prints every option and what it does (for -h or --help)
 void print_help(void) {
     fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b] [-v] [-c]\n");
     fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
@@ -33,7 +36,9 @@ void print_help(void) {
     fprintf(stdout, "to show a png, jpg or any other picture, make a pgm from it first: ./make_pgm.sh picture.png\n");
 }
 
-// turns the number after -t or -f into an int. -1 if it isnt a whole number, so 2.5 or 4abc dont get through
+// Params: text - the number after -t or -f, as text
+// Return: the number, or -1 if it isnt a whole number (so 2.5 or 4abc dont get through)
+// turns the number after -t or -f into an int
 int read_number(char *text) {
     char *end = NULL;
     long value = strtol(text, &end, 10);
@@ -43,8 +48,10 @@ int read_number(char *text) {
     return (int) value;
 }
 
+// Params: None
+// Return: 0 if everything got deleted (or there was nothing to delete), 1 if something couldnt be deleted
 // -c: deletes what make_frames.sh made (the .pgm frames and sound.wav) so a long video doesnt keep taking up space.
-// anything else in frames stays. returns 1 if something couldnt be deleted
+// anything else in frames stays
 int clear_frames(void) {
     DIR *frames_dir = opendir("frames");
     if (frames_dir == NULL) {
@@ -82,7 +89,91 @@ int clear_frames(void) {
     return failed;
 }
 
-// reads the arguments into opt. a bad one prints an error and exits with 1
+// Params: dest - where the path goes | size - how many bytes dest has | value - the path after the tag | tag - the tag, for the error
+// Return: None
+// copies the path after -u, -s or -a into dest. a path too long to fit prints an error and exits with 1
+void copy_path(char *dest, size_t size, char *value, char *tag) {
+    if (strlen(value) >= size) {
+        fprintf(stderr, "Invalid Argument For Tag %s (the path is too long)\n", tag);
+        exit(1);
+    }
+    strcpy(dest, value);
+}
+
+// Params: value - the number after the tag, as text | min - smallest number allowed | max - biggest number allowed | tag - the tag, for the error
+// Return: the number
+// reads the number after -t or -f. if it isnt a whole number from min to max it prints an error and exits with 1
+int read_number_in_range(char *value, int min, int max, char *tag) {
+    int number = read_number(value);
+    if (number < min || number > max) {
+        fprintf(stderr, "Invalid Argument For Tag %s\n", tag);
+        exit(1);
+    }
+    return number;
+}
+
+// Params: argc - how many arguments there are | argv - the arguments | i - which one to read | opt - where its value goes |
+// fps_given - gets set to 1 when it reads -f
+// Return: 1 if it used the argument after it as its value (so the caller skips that one), 0 if not
+// reads one argument (and its value) into opt. -c and -h do their thing and exit, a bad argument prints an error and exits with 1
+int read_one_argument(int argc, char **argv, int i, Options *opt, int *fps_given) {
+    char *arg = argv[i];
+    char *value = i + 1 < argc ? argv[i + 1] : NULL; // tags like -t need a value after them
+
+    // strcmp gives 0 when they match
+    if (strcmp(arg, "-u") == 0 && value != NULL) {
+        copy_path(opt->imageurl, sizeof(opt->imageurl), value, "-u");
+        return 1;
+    } else if (strcmp(arg, "-t") == 0 && value != NULL) {
+        opt->num_threads = read_number_in_range(value, 1, 64, "-t"); // capped so a typo like -t 10000 doesnt make 10000 threads
+        return 1;
+    } else if (strcmp(arg, "-s") == 0 && value != NULL) {
+        copy_path(opt->folder, sizeof(opt->folder), value, "-s"); // folder is shorter than imageurl, which leaves room for /00001.pgm
+        return 1;
+    } else if (strcmp(arg, "-f") == 0 && value != NULL) {
+        opt->fps = read_number_in_range(value, 1, 60, "-f");
+        *fps_given = 1;
+        return 1;
+    } else if (strcmp(arg, "-a") == 0 && value != NULL) {
+        copy_path(opt->sound, sizeof(opt->sound), value, "-a");
+        return 1;
+    } else if (strcmp(arg, "-c") == 0) {
+        exit(clear_frames()); // like -h, it just does this and stops
+    } else if (strcmp(arg, "-b") == 0) {
+        opt->bench = 1;
+    } else if (strcmp(arg, "-v") == 0) {
+        opt->show_threads = 1;
+    } else if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
+        print_help();
+        exit(0);
+    } else if (arg[0] != '-' && opt->imageurl[0] == '\0' && strlen(arg) < sizeof(opt->imageurl)) {
+        strcpy(opt->imageurl, arg); // the image can also be given on its own, like ./pgmview picture.pgm
+    } else {
+        fprintf(stderr, "Invalid Argument %s\n", arg); // unknown tag, or a tag with no value after it
+        exit(1);
+    }
+    return 0;
+}
+
+// Params: opt - the options from the arguments | fps_given - 1 if -f was given
+// Return: None
+// catches options that dont make sense together. prints an error and exits with 1 if it finds one
+void check_combinations(Options *opt, int fps_given) {
+    // -s plays a folder instead of one image, so giving both is a mistake (one of them would just get ignored)
+    if (opt->folder[0] != '\0' && opt->imageurl[0] != '\0') {
+        fprintf(stderr, "Invalid Argument: give an image or -s with a folder, not both\n");
+        exit(1);
+    }
+    // -f is how fast -s plays, so without -s it wouldnt do anything
+    if (opt->folder[0] == '\0' && fps_given == 1) {
+        fprintf(stderr, "Invalid Argument For Tag -f (it only does something with -s)\n");
+        exit(1);
+    }
+}
+
+// Params: argc - how many arguments there are | argv - the arguments | opt - where the options go
+// Return: None
+// fills opt with the defaults, then reads the arguments into it. a bad one prints an error and exits with 1
 void read_arguments(int argc, char **argv, Options *opt) {
     opt->num_threads = 4;
     opt->imageurl[0] = '\0';
@@ -94,73 +185,9 @@ void read_arguments(int argc, char **argv, Options *opt) {
     int fps_given = 0;
 
     for (int i = 1; i < argc; i++) {
-        // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
-        if (strcmp(argv[i],"-u") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < sizeof(opt->imageurl)) {
-                strcpy(opt->imageurl, argv[i+1]);
-            } else {
-                fprintf(stderr, "Invalid Argument For Tag -u (the path is too long)\n");
-                exit(1);
-            }
-            i++; // skip the value we just used
-        } else if (strcmp(argv[i],"-t") == 0 && i + 1 < argc) {
-            opt->num_threads = read_number(argv[i+1]);
-            if (opt->num_threads < 1 || opt->num_threads > 64) { // cap it so a typo like -t 10000 doesnt make 10000 threads
-                fprintf(stderr, "Invalid Argument For Tag -t\n");
-                exit(1);
-            }
-            i++;
-        } else if (strcmp(argv[i],"-s") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < sizeof(opt->folder)) { // leaves room for /00001.pgm on the end
-                strcpy(opt->folder, argv[i+1]);
-            } else {
-                fprintf(stderr, "Invalid Argument For Tag -s (the path is too long)\n");
-                exit(1);
-            }
-            i++;
-        } else if (strcmp(argv[i],"-f") == 0 && i + 1 < argc) {
-            opt->fps = read_number(argv[i+1]);
-            if (opt->fps < 1 || opt->fps > 60) {
-                fprintf(stderr, "Invalid Argument For Tag -f\n");
-                exit(1);
-            }
-            fps_given = 1;
-            i++;
-        } else if (strcmp(argv[i],"-a") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < sizeof(opt->sound)) {
-                strcpy(opt->sound, argv[i+1]);
-            } else {
-                fprintf(stderr, "Invalid Argument For Tag -a (the path is too long)\n");
-                exit(1);
-            }
-            i++;
-        } else if (strcmp(argv[i],"-c") == 0) {
-            exit(clear_frames()); // like -h, it just does this and stops
-        } else if (strcmp(argv[i],"-b") == 0) {
-            opt->bench = 1;
-        } else if (strcmp(argv[i],"-v") == 0) {
-            opt->show_threads = 1;
-        } else if (strcmp(argv[i],"-h") == 0 || strcmp(argv[i],"--help") == 0) {
-            print_help();
-            exit(0);
-        } else if (argv[i][0] != '-' && opt->imageurl[0] == '\0' && strlen(argv[i]) < sizeof(opt->imageurl)) {
-            strcpy(opt->imageurl, argv[i]); // the image can also be given on its own, like ./pgmview picture.pgm
-        } else {
-            fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
-            exit(1);
-        }
+        i += read_one_argument(argc, argv, i, opt, &fps_given); // skips the value if that argument used one
     }
-
-    // -s plays a folder instead of one image, so giving both is a mistake (one of them would just get ignored)
-    if (opt->folder[0] != '\0' && opt->imageurl[0] != '\0') {
-        fprintf(stderr, "Invalid Argument: give an image or -s with a folder, not both\n");
-        exit(1);
-    }
-    // -f is how fast -s plays, so without -s it wouldnt do anything
-    if (opt->folder[0] == '\0' && fps_given == 1) {
-        fprintf(stderr, "Invalid Argument For Tag -f (it only does something with -s)\n");
-        exit(1);
-    }
+    check_combinations(opt, fps_given);
 
     // with -s the first frame is the image we open, the rest get loaded while it plays
     if (opt->folder[0] != '\0') {
@@ -168,6 +195,8 @@ void read_arguments(int argc, char **argv, Options *opt) {
     }
 }
 
+// Params: path - the image that couldnt be opened | opt - the options, to know if it came from -s
+// Return: None
 // says which file couldnt be opened and why, with how to fix the usual mistakes
 void explain_missing_image(char *path, Options *opt) {
     int error = errno; // saved, since stat below can change it
@@ -185,6 +214,8 @@ void explain_missing_image(char *path, Options *opt) {
     }
 }
 
+// Params: path - a file name that goes into a command we print
+// Return: the quote to put on both sides of it: "" if it doesnt need one, a double quote, or a single quote
 // the commands we print have to work when they're copied, so a name with spaces or other odd characters
 // (like "my photo (1).jpg") gets quotes around it. names like assets/photo.pgm stay as they are.
 // single quotes if it has $ ` " \ or ! in it, since the shell still reads those inside double quotes
@@ -199,6 +230,8 @@ char *quote_for(char *path) {
     return "\"";
 }
 
+// Params: file - the file load_image said no to | path - its name, for the message
+// Return: None
 // load_image only says no, so this looks at the first bytes of the file to say what it actually is and how to
 // fix it (most kinds of files always start the same way, like a png starts with \x89PNG and a mp4 has ftyp in it)
 void explain_bad_image(FILE *file, char *path) {
@@ -245,25 +278,50 @@ void explain_bad_image(FILE *file, char *path) {
     }
 }
 
-// reads the arguments, loads the image, then shows it (render) or times it (benchmark)
+// Params: path - the image to open | opt - the options, to explain what went wrong
+// Return: the open file, or NULL if it couldnt be opened (after saying why)
+// opens the image. a folder, or a file that isnt there, gets an error that says what to do instead
+FILE *open_image(char *path, Options *opt) {
+    // on mac and linux a folder opens like a file (it just has nothing in it), so check for that first
+    struct stat info;
+    if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
+        fprintf(stderr, "Could Not Open Image %s (its a folder, to play the frames in it use: ./pgmview -s %s%s%s)\n", path, quote_for(path), path, quote_for(path));
+        return NULL;
+    }
+
+    // open file with read byte
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        explain_missing_image(path, opt);
+    }
+    return file;
+}
+
+// Params: image - the header load_image read | file - the image file, right after the header | opt - the options
+// Return: 0 if it worked, 1 if something failed
+// with -b times the decode with 1 to 16 threads, otherwise decodes the image into a window and shows it
+int show_or_time(PGMImg *image, FILE *file, Options *opt) {
+    if (opt->bench == 1) {
+        int result = benchmark(image, file);
+        if (result != 0) {
+            fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
+        }
+        return result;
+    }
+    return render(image, file, opt->num_threads, opt->folder, opt->fps, opt->sound); // decodes into the window's texture and shows it, 1 if something failed
+}
+
+// Params: argc - how many arguments there are | argv - the arguments
+// Return: 0 if it worked, 1 if something went wrong (the exit code)
+// reads the arguments, opens and loads the image, then shows it (render) or times it (benchmark)
 int main(int argc, char **argv) {
     Options opt;
     read_arguments(argc, argv, &opt);
     show_threads = opt.show_threads; // the decoder reads this
 
     char *path = opt.imageurl[0] != '\0' ? opt.imageurl : "./assets/1080pmountains.pgm";
-
-    // on mac and linux a folder opens like a file (it just has nothing in it), so check for that first
-    struct stat info;
-    if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
-        fprintf(stderr, "Could Not Open Image %s (its a folder, to play the frames in it use: ./pgmview -s %s%s%s)\n", path, quote_for(path), path, quote_for(path));
-        return 1;
-    }
-
-    // open file with read byte
-    FILE *file = fopen(path, "rb");
+    FILE *file = open_image(path, &opt);
     if (file == NULL) {
-        explain_missing_image(path, &opt);
         return 1;
     }
 
@@ -275,15 +333,7 @@ int main(int argc, char **argv) {
     }
     fprintf(stdout, "Size: %d x %d, max gray %d\n", image->width, image->height, image->maximum_g);
 
-    int result = 0;
-    if (opt.bench == 1) {
-        result = benchmark(image, file);
-        if (result != 0) {
-            fprintf(stderr, "Could Not Read Pixels (file is too short or out of memory)\n");
-        }
-    } else {
-        result = render(image, file, opt.num_threads, opt.folder, opt.fps, opt.sound); // decodes into the window's texture and shows it, 1 if something failed
-    }
+    int result = show_or_time(image, file, &opt);
 
     free(image);
     fclose(file);
