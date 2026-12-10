@@ -19,7 +19,7 @@ typedef struct {
 } Options;
 
 void print_help(void) {
-    fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b] [-v]\n");
+    fprintf(stdout, "usage: ./pgmview [image.pgm] [-t threads] [-s folder] [-f fps] [-a sound.wav] [-b] [-v] [-c]\n");
     fprintf(stdout, "  -u  the image to show, same as just giving it (default ./assets/1080pmountains.pgm)\n");
     fprintf(stdout, "  -t  threads that decode the pixels, 1 to 64 (default 4)\n");
     fprintf(stdout, "  -s  a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif\n");
@@ -27,6 +27,7 @@ void print_help(void) {
     fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
     fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
     fprintf(stdout, "  -v  colors each thread's part of the image differently, to see how it got split up\n");
+    fprintf(stdout, "  -c  clears the images in the frames directory\n");
     fprintf(stdout, "  -h  shows this\n");
     fprintf(stdout, "esc or q closes the window\n");
     fprintf(stdout, "to show a png, jpg or any other picture, make a pgm from it first: ./make_pgm.sh picture.png\n");
