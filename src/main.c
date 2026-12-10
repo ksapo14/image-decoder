@@ -3,6 +3,7 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <dirent.h>
 #include "../include/decoder.h"
 #include "../include/renderer.h"
 
@@ -93,6 +94,23 @@ void read_arguments(int argc, char **argv, Options *opt) {
                 exit(1);
             }
             i++;
+        } else if (strcmp(argv[i],"-c") == 0) {
+            DIR *frames_dir = opendir("frames");
+
+            struct dirent *entry;
+            char file[300];
+
+            while ((entry = readdir(frames_dir)) != NULL) {
+                if (strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, ".") == 0) {
+                    continue;
+                }
+
+                snprintf(file, sizeof(file), "frames/%s", entry->d_name);
+                remove(file);
+            }
+
+            closedir(frames_dir);
+            exit(1);
         } else if (strcmp(argv[i],"-b") == 0) {
             opt->bench = 1;
         } else if (strcmp(argv[i],"-v") == 0) {
