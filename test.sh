@@ -113,6 +113,7 @@ shows "a 16 bit pgm loads" "Time:" -u test_files/deep.pgm
 shows "-s plays a folder of frames and times them" "Frames:" -s test_files/frames -f 30
 shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
 shows "a frame thats a different size gets named" "00002.pgm is broken" -s test_files/mixed
+SDL_AUDIODRIVER=none shows "with no sound card the frames still play" "playing without sound" -s test_files/frames -a test_files/beep.wav
 shows "-h prints the help" "usage" -h
 shows "--help prints the help too" "usage" --help
 shows "-b times 1 to 16 threads and loading" "Load:" -b -u assets/480pwaterfall.pgm

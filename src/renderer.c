@@ -98,6 +98,7 @@ SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
 
 // -a: decodes the wav with our own decoder (wav.c) and opens the sound card for it. only used when theres a sound,
 // so a computer with no sound card can still show images. returns 0 if something went wrong
+// (wav stays NULL if the file is the problem, and is loaded if just the sound card is)
 SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
     // check the file is there first, so a typo in the name doesnt look like a problem with the wav
     FILE *file = fopen(path, "rb");
@@ -113,7 +114,7 @@ SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
         return 0;
     }
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-        fprintf(stderr, "Could Not Open Sound: %s\n", SDL_GetError());
+        fprintf(stderr, "Could Not Open Sound: %s (playing without sound)\n", SDL_GetError());
         return 0;
     }
 
@@ -127,7 +128,7 @@ SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
     spec.callback = NULL; // we give it all the samples at once with SDL_QueueAudio instead
     SDL_AudioDeviceID audio = SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0);
     if (audio == 0) {
-        fprintf(stderr, "Could Not Open Sound: %s\n", SDL_GetError());
+        fprintf(stderr, "Could Not Open Sound: %s (playing without sound)\n", SDL_GetError());
     }
     return audio;
 }
@@ -303,9 +304,10 @@ int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, ch
     SDL_AudioDeviceID audio = 0;
     if (result == 0 && sound[0] != '\0') {
         audio = open_sound(sound, &wav);
-        if (audio == 0) {
-            result = 1;
+        if (wav == NULL) {
+            result = 1; // the file is wrong, so stop and say so
         }
+        // if only the sound card wouldnt open (like a computer with no speakers), the frames still play without sound
     }
 
     if (result == 0) {
