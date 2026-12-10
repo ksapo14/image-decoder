@@ -74,6 +74,8 @@ A video is just frames plus a sound. `-a` plays a wav file with the frames, star
 
 `make_frames.sh` runs ffmpeg for you: it makes the gray frames (480 wide, so a long video doesnt fill up the disk) and `frames/sound.wav`, then prints the command to play them.
 
+`./pgmview -c` deletes the frames and `sound.wav` from the frames folder when you're done with them (anything else in there stays).
+
 ## Results
 
 Average time to decode one image with `-b` (20 runs each, best of 5) on a Mac with 18 cores, using SDL2 threads:
@@ -102,7 +104,7 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 
 ## Files
 
-- `src/main.c`: `read_arguments` reads the options, `main` loads the image and picks what to do
+- `src/main.c`: `read_arguments` reads the options, `clear_frames` is `-c`, `main` loads the image and picks what to do
 - `src/decoder.c`: `load_image` reads the header, `read_pixels` reads the pixels (P5 or P2, 8 or 16 bit), `convert_on_threads` splits them across threads, `benchmark` is `-b`
 - `src/decoder_utils.c`: `read_number_from`, `read_word` and `skip_comments` for reading the header, `elapsed_ms` for timing
 - `src/renderer.c`: `render` sets up the window and texture and decodes into it, `play` is the window loop (drawing, frames, sound)

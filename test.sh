@@ -138,6 +138,22 @@ explains "a missing sound says which one" "Could Not Open Sound File test_files/
 explains "a sound that isnt a wav says how to make one" "pcm_s16le" -s test_files/frames -a test_files/notes.txt
 rejects "a 24 bit wav is rejected" -s test_files/frames -a test_files/deep.wav
 
+# -c works on the frames folder where you run it, so these run it in test_files to not touch your real frames
+mkdir -p test_files/clear/frames
+cp test_files/frames/00001.pgm test_files/frames/00002.pgm test_files/clear/frames
+cp test_files/beep.wav test_files/clear/frames/sound.wav
+printf 'keep me\n' > test_files/clear/frames/notes.txt
+if (cd test_files/clear && ../../pgmview -c > ../out.txt 2>&1) && [ "$(ls test_files/clear/frames)" = "notes.txt" ]; then
+    pass "-c deletes the frames and sound.wav but nothing else"
+else
+    fail "-c deletes the frames and sound.wav but nothing else (left: $(ls test_files/clear/frames | tr '\n' ' '))"
+fi
+if (cd test_files/empty && ../../pgmview -c > ../out.txt 2>&1) && grep -q "Nothing To Clear" test_files/out.txt; then
+    pass "-c with no frames folder says theres nothing to clear"
+else
+    fail "-c with no frames folder says theres nothing to clear"
+fi
+
 rm -rf test_files
 echo "$passed passed, $failed failed"
 exit $failed

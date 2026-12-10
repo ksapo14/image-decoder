@@ -27,7 +27,7 @@ void print_help(void) {
     fprintf(stdout, "  -a  a wav file to play with the frames (for videos)\n");
     fprintf(stdout, "  -b  times the decode with 1 to 16 threads, no window\n");
     fprintf(stdout, "  -v  colors each thread's part of the image differently, to see how it got split up\n");
-    fprintf(stdout, "  -c  clears the images in the frames directory\n");
+    fprintf(stdout, "  -c  deletes the frames and sound.wav that make_frames.sh put in the frames folder\n");
     fprintf(stdout, "  -h  shows this\n");
     fprintf(stdout, "esc or q closes the window\n");
     fprintf(stdout, "to show a png, jpg or any other picture, make a pgm from it first: ./make_pgm.sh picture.png\n");
@@ -41,6 +41,45 @@ int read_number(char *text) {
         return -1;
     }
     return (int) value;
+}
+
+// -c: deletes what make_frames.sh made (the .pgm frames and sound.wav) so a long video doesnt keep taking up space.
+// anything else in frames stays. returns 1 if something couldnt be deleted
+int clear_frames(void) {
+    DIR *frames_dir = opendir("frames");
+    if (frames_dir == NULL) {
+        if (errno == ENOENT) {
+            fprintf(stdout, "Nothing To Clear (theres no frames folder here)\n");
+            return 0;
+        }
+        fprintf(stderr, "Could Not Open Folder frames (%s)\n", strerror(errno));
+        return 1;
+    }
+
+    struct dirent *entry;
+    char file[300];
+    int deleted = 0;
+    int failed = 0;
+
+    while ((entry = readdir(frames_dir)) != NULL) {
+        size_t length = strlen(entry->d_name);
+        int is_frame = length > 4 && strcmp(entry->d_name + length - 4, ".pgm") == 0;
+        if (!is_frame && strcmp(entry->d_name, "sound.wav") != 0) {
+            continue; // also skips . and ..
+        }
+
+        snprintf(file, sizeof(file), "frames/%s", entry->d_name);
+        if (remove(file) == 0) {
+            deleted++;
+        } else {
+            fprintf(stderr, "Could Not Delete %s (%s)\n", file, strerror(errno));
+            failed = 1;
+        }
+    }
+
+    closedir(frames_dir);
+    fprintf(stdout, "Deleted %d files from frames\n", deleted);
+    return failed;
 }
 
 // reads the arguments into opt. a bad one prints an error and exits with 1
@@ -96,22 +135,7 @@ void read_arguments(int argc, char **argv, Options *opt) {
             }
             i++;
         } else if (strcmp(argv[i],"-c") == 0) {
-            DIR *frames_dir = opendir("frames");
-
-            struct dirent *entry;
-            char file[300];
-
-            while ((entry = readdir(frames_dir)) != NULL) {
-                if (strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, ".") == 0) {
-                    continue;
-                }
-
-                snprintf(file, sizeof(file), "frames/%s", entry->d_name);
-                remove(file);
-            }
-
-            closedir(frames_dir);
-            exit(1);
+            exit(clear_frames()); // like -h, it just does this and stops
         } else if (strcmp(argv[i],"-b") == 0) {
             opt->bench = 1;
         } else if (strcmp(argv[i],"-v") == 0) {
