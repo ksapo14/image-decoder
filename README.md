@@ -2,79 +2,88 @@
 
 Reads grayscale PGM images (binary P5 or plain text P2, 8 or 16 bit) with our own decoder, converts the pixels to color on multiple threads straight into the window's texture, and shows the image in an SDL2 window.
 
+(Most of this is adapted from the user guide.)
+
 ## Building
 
-You need gcc, make and SDL2, plus ffmpeg for making your own frames and sound (`make_frames.sh`) or pgms (`make_pgm.sh`).
+pgmview runs on Mac, Linux and Windows 10 or 11 (on Windows, the terminal comes with MSYS2). It needs gcc and make (to build it), SDL2 (for the window and sound), git (to download it) and ffmpeg (only to convert your own photos, gifs and videos).
 
-- Linux: `sudo apt install libsdl2-dev ffmpeg`
-- Mac: `brew install sdl2 ffmpeg` (sdl2 installs sdl2-compat, which works the same)
-- Windows: install [MSYS2](https://www.msys2.org/), open the "MSYS2 UCRT64" terminal and run `pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-ffmpeg`. Then do everything below in that terminal, it knows where SDL2.dll is. The C drive is `/c` there, like `cd /c/Users/you/image-decoder`
+- Mac: `brew install sdl2 ffmpeg` with [Homebrew](https://brew.sh), which also installs gcc, make and git (sdl2 installs sdl2-compat, which works the same)
+- Linux (anything with `apt`): `sudo apt install build-essential libsdl2-dev ffmpeg git`
+- Windows: install [MSYS2](https://www.msys2.org) with the default settings, open the **MSYS2 UCRT64** terminal (the other MSYS2 terminals don't have the right tools) and run `pacman -S make git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-ffmpeg`. Always use MSYS2 UCRT64 for pgmview. Already use WSL? You can do the Linux steps inside it instead.
 
-Then run `make` in this folder. It builds `./pgmview` (`pgmview.exe` on Windows, but `./pgmview` still runs it). `make clean` deletes the build files.
+Then in this folder:
 
-`./test.sh` runs a few quick tests with good and broken files (takes a few seconds).
+```
+make
+./test.sh
+```
+
+If there's no `error`, it worked. The tests run pgmview with variations of good and broken files, and finish in a few seconds. If something seems off later, `make clean` then `make` rebuilds everything. (On Windows the program is `pgmview.exe`, but `./pgmview` still runs it.)
 
 ## Running
 
-Run it from this folder, since the default image is `./assets/1080pmountains.pgm`.
+From this folder:
 
 ```
-./pgmview                                    # default image, 4 threads
-./pgmview assets/480pwaterfall.pgm           # pick the image (or -u assets/480pwaterfall.pgm)
-./pgmview -u assets/480pwaterfall.pgm -t 8   # 8 threads (1 to 64)
-./pgmview -u assets/8kscene.pgm -b           # times 1, 2, 4, 8 and 16 threads and loading the file, no window
-./pgmview assets/1080pmountains.pgm -t 6 -v  # each thread's part of the image gets its own color
-./pgmview -h                                 # all the options
+./pgmview                                    # the default picture
+./pgmview assets/480pwaterfall.pgm           # pick a picture (-u before the name does the same thing)
+./pgmview assets/1080pmountains.pgm -t 6 -v  # 6 threads, colored
+./pgmview assets/8kscene.pgm -b              # speed test
+./pgmview -h                                 # all options
 ```
 
-It prints:
-- Size: the width and height, and the max gray value from the header
-- Time: how long the threads took to convert the pixels (not counting reading the file or setting up the memory)
-- Steps: the most pixels any one thread had to convert
+pgmview prints three lines:
 
-With `-v` every thread colors the pixels it converted (red, green, blue, yellow, cyan, pink, then around again), so you can see how the image got split up between them. It works with `-s` too.
+- **Size**: the width and height in pixels, and the max gray (the number the file uses for white, almost always 255).
+- **Time**: how long the threads took to turn the gray pixels into screen colors, in milliseconds. It changes a little each time.
+- **Steps**: the most pixels any one thread did. More threads means fewer each.
 
-Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600, and small or really thin images are made bigger so you can see them) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
+Press **Esc** or **q** to close it. The window starts at the picture's size (up to 1000 by 600, and small or thin pictures open bigger). When you resize it, the picture keeps its shape and black bars fill the rest.
 
-Bad arguments, files that aren't PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped. 16 bit PGMs (max gray over 255) get shown as 8 bit gray, since that's what the screen shows anyway.
+Each thread converts its own strip of the pixels, all at the same time. pgmview uses 4 unless you pick 1 to 64 with `-t`. More threads than your computer has cores won't make it any faster. Add `-v` and each thread colors its pixels: red, green, blue, yellow, cyan and pink, then around again.
 
-## Showing a png, jpg or any other picture
+`-b` (benchmark) is a speed test. It converts the same picture 20 times with 1, 2, 4, 8 and 16 threads and prints the average for each, without a window.
 
-pgmview only reads PGMs. If you give it something else (a png, jpg, gif, a color ppm, an iphone photo, a video, ...) it says what the file is and what to do with it. `make_pgm.sh` makes a gray pgm from any picture with ffmpeg:
+Options can go in any order. `-t` and `-f` take whole numbers only. Give one picture or `-s` with a folder, not both, and use `-f` only with `-s`. Bad options and broken files print what went wrong and exit with 1.
+
+## Your own pictures
+
+pgmview only opens PGMs, so turn a photo (JPG, PNG and more) into one first with `make_pgm.sh`:
 
 ```
-./make_pgm.sh photo.jpg    # makes assets/photo.pgm
-./pgmview assets/photo.pgm
+./make_pgm.sh my_photo.jpg
+./pgmview assets/my_photo.pgm
 ```
+
+The PGM goes in `assets`, and the script prints the command to show it. If you give pgmview the photo by mistake, it tells you what to run. pgmview also opens PGMs from programs like GIMP, both binary (`P5`) and plain text (`P2`), up to 16 bits of gray (max gray 65535) and 16384 pixels wide and tall.
 
 ## Playing frames like a gif
 
-`-s` plays a folder of numbered frames (`00001.pgm`, `00002.pgm`, ...) in order and goes back to the first after the last one, like a gif. `-f` sets the frames per second (1 to 60, default 30). Every frame has to be the same size as the first (if one isn't, or is broken, it says which one and goes back to the first frame there). When you close it, it prints how many frames it showed and the average and slowest time to load and draw one, which has to stay under 16.7 ms for 60 fps.
+pgmview plays a folder of frames (the pictures a gif or video is made of), named with five digits starting at `00001.pgm`. `-s` picks the folder and `-f` the speed in frames per second (fps), 1 to 60 (30 if you leave it out):
 
 ```
-./pgmview -s frames            # 30 fps
-./pgmview -s frames -f 12 -t 4 # 12 fps, 4 threads per frame
+mkdir gif_frames
+ffmpeg -loglevel error -i assets/fractal.gif -vf format=gray gif_frames/%05d.pgm
+./pgmview -s gif_frames -f 15
 ```
 
-To make frames from a gif or a video (needs ffmpeg):
-
-```
-mkdir frames
-ffmpeg -i input.gif -vf format=gray frames/%05d.pgm
-```
+When you close it, the **Frames** line says how many frames it showed, the average time per frame and the slowest. 60 fps needs under 16.7 ms per frame.
 
 ## Playing a video with sound
 
-A video is just frames plus a sound. `-a` plays a wav file with the frames, starting together and going back to the start together when the frames loop. The wav is read by our own decoder (`wav.c`, like the pgm one), so it has to be uncompressed 8 or 16 bit, which is what `make_frames.sh` makes. Make the frames at the same fps you play them at, so they stay in step with the sound:
+`make_frames.sh` turns a video into gray frames and a sound file in one step:
 
 ```
-./make_frames.sh video.mp4 30
+./make_frames.sh assets/nature.mp4 30
 ./pgmview -s frames -f 30 -a frames/sound.wav
 ```
 
-`make_frames.sh` runs ffmpeg for you: it makes the gray frames (480 wide, so a long video doesnt fill up the disk) and `frames/sound.wav`, then prints the command to play them. To try it, `assets/nature.mp4` is a short video with sound and `assets/fractal.gif` is a short gif.
+It always uses a folder called `frames` and deletes the old frames in it first, so rename that folder to keep them. It checks the video name and fps before deleting anything, so typos shouldn't lose them. The frames are 480 pixels wide (so a long video doesn't fill your disk), the sound goes in `frames/sound.wav`, and it prints the command to play them.
 
-`./pgmview -c` deletes the frames and `sound.wav` from the frames folder when you're done with them (anything else in there stays).
+- Use the same fps for `make_frames.sh` and `-f`, or the sound won't match.
+- The sound has to be an uncompressed 8 or 16-bit WAV (read by our own decoder, `wav.c`), which `make_frames.sh` always makes. For anything else (like an MP3), pgmview prints the ffmpeg command that converts it.
+- `./pgmview -c` deletes the frames and `sound.wav` when you're done. Anything else in `frames` stays.
 
 ## Results
 
