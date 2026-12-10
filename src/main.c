@@ -185,12 +185,27 @@ void explain_missing_image(char *path, Options *opt) {
     }
 }
 
+// the commands we print have to work when they're copied, so a name with spaces or other odd characters
+// (like "my photo (1).jpg") gets quotes around it. names like assets/photo.pgm stay as they are.
+// single quotes if it has $ ` " \ or ! in it, since the shell still reads those inside double quotes
+char *quote_for(char *path) {
+    size_t safe = strspn(path, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/+");
+    if (path[safe] == '\0') {
+        return "";
+    }
+    if (strpbrk(path, "$`\"\\!") != NULL) {
+        return "'";
+    }
+    return "\"";
+}
+
 // load_image only says no, so this looks at the first bytes of the file to say what it actually is and how to
 // fix it (most kinds of files always start the same way, like a png starts with \x89PNG and a mp4 has ftyp in it)
 void explain_bad_image(FILE *file, char *path) {
     unsigned char start[12] = { 0 };
     rewind(file);
     size_t got = fread(start, 1, sizeof(start), file);
+    char *q = quote_for(path);
 
     char *picture = NULL; // what kind of picture it is, if its one
     if (memcmp(start, "\x89PNG", 4) == 0) {
@@ -214,15 +229,15 @@ void explain_bad_image(FILE *file, char *path) {
     if (got == 0) {
         fprintf(stderr, "Invalid PGM Image: %s is empty\n", path);
     } else if (picture != NULL) {
-        fprintf(stderr, "Invalid PGM Image: %s is %s, not a pgm. make a pgm from it with: ./make_pgm.sh %s\n", path, picture, path);
+        fprintf(stderr, "Invalid PGM Image: %s is %s, not a pgm. make a pgm from it with: ./make_pgm.sh %s%s%s\n", path, picture, q, path, q);
     } else if (memcmp(start, "GIF8", 4) == 0) {
-        fprintf(stderr, "Invalid PGM Image: %s is a GIF, not a pgm. make a pgm from it with: ./make_pgm.sh %s (or frames to play it with: ./make_frames.sh %s)\n", path, path, path);
+        fprintf(stderr, "Invalid PGM Image: %s is a GIF, not a pgm. make a pgm from it with: ./make_pgm.sh %s%s%s (or frames to play it with: ./make_frames.sh %s%s%s)\n", path, q, path, q, q, path, q);
     } else if ((memcmp(start + 4, "ftyp", 4) == 0 && memcmp(start + 8, "M4A", 3) == 0)
                || (memcmp(start, "RIFF", 4) == 0 && memcmp(start + 8, "WAVE", 4) == 0) || memcmp(start, "ID3", 3) == 0) {
         fprintf(stderr, "Invalid PGM Image: %s is a sound, not a picture. sound goes after -a, with frames from -s (see ./pgmview -h)\n", path);
     } else if (memcmp(start + 4, "ftyp", 4) == 0 || memcmp(start, "\x1A\x45\xDF\xA3", 4) == 0
                || (memcmp(start, "RIFF", 4) == 0 && memcmp(start + 8, "AVI ", 4) == 0)) {
-        fprintf(stderr, "Invalid PGM Image: %s is a video. make frames and sound from it with: ./make_frames.sh %s\n", path, path);
+        fprintf(stderr, "Invalid PGM Image: %s is a video. make frames and sound from it with: ./make_frames.sh %s%s%s\n", path, q, path, q);
     } else if (start[0] == 'P' && (start[1] == '5' || start[1] == '2')) {
         fprintf(stderr, "Invalid PGM Image: the header of %s is broken (after P5 or P2 it needs the width, height and max gray, 1 to 65535) or the image is bigger than 16384 x 16384\n", path);
     } else {
@@ -241,7 +256,7 @@ int main(int argc, char **argv) {
     // on mac and linux a folder opens like a file (it just has nothing in it), so check for that first
     struct stat info;
     if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
-        fprintf(stderr, "Could Not Open Image %s (its a folder, to play the frames in it use: ./pgmview -s %s)\n", path, path);
+        fprintf(stderr, "Could Not Open Image %s (its a folder, to play the frames in it use: ./pgmview -s %s%s%s)\n", path, quote_for(path), path, quote_for(path));
         return 1;
     }
 

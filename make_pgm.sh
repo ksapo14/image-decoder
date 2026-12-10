@@ -1,6 +1,6 @@
 #!/bin/bash
 # turns a picture (png, jpg, gif, bmp, a color ppm, ...) into a gray pgm with ffmpeg, so pgmview can show it
-# usage: ./make_pgm.sh picture.png [out.pgm]   (makes assets/picture.pgm if you dont give a name)
+# usage: ./make_pgm.sh picture.png [out.pgm]   (makes assets/picture.pgm, or assets/out.pgm if you give a name)
 
 if [ $# -lt 1 ]; then
     echo "usage: ./make_pgm.sh picture.png [out.pgm]"
@@ -34,4 +34,10 @@ if ! ffmpeg -loglevel error -y -i "$picture" -frames:v 1 -update 1 -vf format=gr
     echo "couldnt make a pgm from $picture (is it a picture?)"
     exit 1
 fi
-echo "show it with: ./pgmview $out"
+# quotes around the name if it has spaces or other odd characters, so the command can be copied as it is
+# (single quotes if it has $ ` " \ or ! in it, the shell still reads those inside double quotes)
+case "$out" in
+    *[\$\`\"\\!]*) echo "show it with: ./pgmview '$out'" ;;
+    *[!A-Za-z0-9._/+-]*) echo "show it with: ./pgmview \"$out\"" ;;
+    *) echo "show it with: ./pgmview $out" ;;
+esac
