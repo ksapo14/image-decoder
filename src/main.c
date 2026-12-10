@@ -9,10 +9,10 @@
 // everything the arguments can change
 typedef struct {
     int num_threads;     // -t: threads that decode the pixels (default 4)
-    char imageurl[200];  // -u (or just the image), empty means use the default image
-    char folder[180];    // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (180 so /00001.pgm still fits in imageurl)
+    char imageurl[1024]; // -u (or just the image), empty means use the default image
+    char folder[1000];   // -s: a folder of frames 00001.pgm, 00002.pgm, ... to play like a gif (1000 so /00001.pgm still fits in imageurl)
     int fps;             // -f: frames per second for -s
-    char sound[200];     // -a: a wav file to play with the frames (for videos)
+    char sound[1024];    // -a: a wav file to play with the frames (for videos)
     int bench;           // -b: time 1 to 16 threads instead of opening a window
     int show_threads;    // -v: color each thread's part of the image differently
 } Options;
@@ -50,14 +50,15 @@ void read_arguments(int argc, char **argv, Options *opt) {
     opt->sound[0] = '\0';
     opt->bench = 0;
     opt->show_threads = 0;
+    int fps_given = 0;
 
     for (int i = 1; i < argc; i++) {
         // strcmp gives 0 when they match, and i + 1 < argc makes sure the tag has a value after it
         if (strcmp(argv[i],"-u") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < 200) {
+            if (strlen(argv[i+1]) < sizeof(opt->imageurl)) {
                 strcpy(opt->imageurl, argv[i+1]);
             } else {
-                fprintf(stderr, "Invalid Argument For Tag -u\n");
+                fprintf(stderr, "Invalid Argument For Tag -u (the path is too long)\n");
                 exit(1);
             }
             i++; // skip the value we just used
@@ -69,10 +70,10 @@ void read_arguments(int argc, char **argv, Options *opt) {
             }
             i++;
         } else if (strcmp(argv[i],"-s") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < 180) { // leaves room for /00001.pgm on the end
+            if (strlen(argv[i+1]) < sizeof(opt->folder)) { // leaves room for /00001.pgm on the end
                 strcpy(opt->folder, argv[i+1]);
             } else {
-                fprintf(stderr, "Invalid Argument For Tag -s\n");
+                fprintf(stderr, "Invalid Argument For Tag -s (the path is too long)\n");
                 exit(1);
             }
             i++;
@@ -82,12 +83,13 @@ void read_arguments(int argc, char **argv, Options *opt) {
                 fprintf(stderr, "Invalid Argument For Tag -f\n");
                 exit(1);
             }
+            fps_given = 1;
             i++;
         } else if (strcmp(argv[i],"-a") == 0 && i + 1 < argc) {
-            if (strlen(argv[i+1]) < 200) {
+            if (strlen(argv[i+1]) < sizeof(opt->sound)) {
                 strcpy(opt->sound, argv[i+1]);
             } else {
-                fprintf(stderr, "Invalid Argument For Tag -a\n");
+                fprintf(stderr, "Invalid Argument For Tag -a (the path is too long)\n");
                 exit(1);
             }
             i++;
@@ -98,12 +100,23 @@ void read_arguments(int argc, char **argv, Options *opt) {
         } else if (strcmp(argv[i],"-h") == 0 || strcmp(argv[i],"--help") == 0) {
             print_help();
             exit(0);
-        } else if (argv[i][0] != '-' && opt->imageurl[0] == '\0' && strlen(argv[i]) < 200) {
+        } else if (argv[i][0] != '-' && opt->imageurl[0] == '\0' && strlen(argv[i]) < sizeof(opt->imageurl)) {
             strcpy(opt->imageurl, argv[i]); // the image can also be given on its own, like ./pgmview picture.pgm
         } else {
             fprintf(stderr, "Invalid Argument %s\n", argv[i]); // unknown tag, or a tag with no value after it
             exit(1);
         }
+    }
+
+    // -s plays a folder instead of one image, so giving both is a mistake (one of them would just get ignored)
+    if (opt->folder[0] != '\0' && opt->imageurl[0] != '\0') {
+        fprintf(stderr, "Invalid Argument: give an image or -s with a folder, not both\n");
+        exit(1);
+    }
+    // -f is how fast -s plays, so without -s it wouldnt do anything
+    if (opt->folder[0] == '\0' && fps_given == 1) {
+        fprintf(stderr, "Invalid Argument For Tag -f (it only does something with -s)\n");
+        exit(1);
     }
 
     // with -s the first frame is the image we open, the rest get loaded while it plays

@@ -26,7 +26,7 @@ int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num
 // loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
 // returns 0 if it worked, 1 if that frame isnt there (the folder ended), 2 if its there but broken or isnt the same size as the first frame
 int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
-    char path[220];
+    char path[1024]; // the folder is at most 999 long (main.c), plus /00001.pgm
     snprintf(path, sizeof(path), "%s/%05d.pgm", folder, frame);
 
     FILE *file = fopen(path, "rb");

@@ -128,6 +128,8 @@ explains "a folder says to use -s" "its a folder" test_files/frames
 rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
 rejects "-t 2.5 is rejected (whole numbers only)" -u assets/480pwaterfall.pgm -t 2.5
 rejects "an unknown argument is rejected" -x
+explains "an image and -s together is an error" "not both" assets/480pwaterfall.pgm -s test_files/frames
+explains "-f without -s is an error" "only does something with -s" assets/480pwaterfall.pgm -f 10
 explains "-s with no frames says how to name them" "00001.pgm, 00002.pgm" -s test_files/empty
 explains "a missing sound says which one" "Could Not Open Sound File test_files/nothere.wav" -s test_files/frames -a test_files/nothere.wav
 explains "a sound that isnt a wav says how to make one" "pcm_s16le" -s test_files/frames -a test_files/notes.txt
