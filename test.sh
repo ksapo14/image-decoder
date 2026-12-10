@@ -68,6 +68,21 @@ rejects() {
     fi
 }
 
+# pixels "what we test" "the colors it should print" arguments...
+# a good tiny image should come out as exactly these colors (PGMVIEW_TEST_PIXELS makes pgmview print every pixel
+# as ffRRGGBB), so these catch a wrong picture and not just a crash
+pixels() {
+    what=$1
+    want=$2
+    shift 2
+    PGMVIEW_TEST_PIXELS=1 run "$@"
+    if [ $got -eq 0 ] && grep -qx "Pixels: $want" test_files/out.txt; then
+        pass "$what"
+    else
+        fail "$what (exit $got, wanted Pixels: $want, got $(grep Pixels test_files/out.txt))"
+    fi
+}
+
 # explains "what we test" "text it should print" arguments...
 # a mistake should exit with 1 and say what went wrong
 explains() {
@@ -90,6 +105,7 @@ printf 'P5 4 2 255\n\000\100\200\377\377\200\100\000' > test_files/oneline.pgm
 printf 'P5\n2 2\n15\n\000\005\012\017' > test_files/dark.pgm
 printf 'P2\n# the pixels written out as numbers\n4 2\n255\n0 64 128 255\n255 128 64 0\n' > test_files/plain.pgm
 printf 'P5\n2 2\n65535\n\000\000\100\000\200\000\377\377' > test_files/deep.pgm
+printf 'P5\n5 1\n255\n\000\100\200\300\377' > test_files/odd.pgm # 5 pixels dont split evenly between 3 threads
 printf 'P5\n4 4\n255\n\000\000\000' > test_files/short.pgm
 printf 'this is not a picture\n' > test_files/notes.txt
 printf '\211PNG\r\n\032\n' > test_files/photo.png # how every png starts
@@ -108,13 +124,15 @@ printf 'RIFF\047\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000
 # good files
 shows "a normal pgm shows with its size" "Size: 728 x 410" -u assets/480pwaterfall.pgm
 shows "the image works without -u too" "Size: 728 x 410" assets/480pwaterfall.pgm
-shows "-v colors each thread's part" "Steps: 74620" assets/480pwaterfall.pgm -t 4 -v
 shows "-t 8 splits it into 8 parts" "Steps: 37310" -u assets/480pwaterfall.pgm -t 8
-shows "a header with a # comment loads" "Time:" -u test_files/comment.pgm
-shows "a header all on one line loads" "Time:" -u test_files/oneline.pgm
-shows "a dark pgm (max 15) loads" "Time:" -u test_files/dark.pgm
-shows "a plain text (P2) pgm loads" "Time:" -u test_files/plain.pgm
-shows "a 16 bit pgm loads" "Time:" -u test_files/deep.pgm
+# the colors these should come out as are worked out by hand from the bytes in the files above
+pixels "a header with a # comment has the right pixels" "ff000000 ff404040 ff808080 ffffffff ffffffff ff808080 ff404040 ff000000" -u test_files/comment.pgm
+pixels "a header all on one line has the right pixels" "ff000000 ff404040 ff808080 ffffffff ffffffff ff808080 ff404040 ff000000" -u test_files/oneline.pgm
+pixels "a dark pgm (max 15) gets stretched to 0 to 255" "ff000000 ff555555 ffaaaaaa ffffffff" -u test_files/dark.pgm
+pixels "a plain text (P2) pgm has the right pixels" "ff000000 ff404040 ff808080 ffffffff ffffffff ff808080 ff404040 ff000000" -u test_files/plain.pgm
+pixels "a 16 bit pgm uses the bigger byte first" "ff000000 ff3f3f3f ff7f7f7f ffffffff" -u test_files/deep.pgm
+pixels "pixels that dont split evenly between threads all get done" "ff000000 ff404040 ff808080 ffc0c0c0 ffffffff" -u test_files/odd.pgm -t 3
+pixels "-v colors thread 1 red and thread 2 green" "ff000000 ff401818 ff803030 ffff6060 ff60ff60 ff308030 ff184018 ff000000" -u test_files/comment.pgm -t 2 -v
 shows "-s plays a folder of frames and times them" "Frames:" -s test_files/frames -f 30
 shows "-a plays a wav with the frames" "Time:" -s test_files/frames -a test_files/beep.wav
 shows "a frame thats a different size gets named" "00002.pgm is broken" -s test_files/mixed
@@ -133,10 +151,12 @@ rejects "missing pixels are rejected" -u test_files/short.pgm
 explains "a missing file says which one" "test_files/nothere.pgm" -u test_files/nothere.pgm
 explains "a folder says to use -s" "its a folder" test_files/frames
 rejects "-t 0 is rejected" -u assets/480pwaterfall.pgm -t 0
+rejects "-t 65 is rejected (64 is the most)" -u assets/480pwaterfall.pgm -t 65
 rejects "-t 2.5 is rejected (whole numbers only)" -u assets/480pwaterfall.pgm -t 2.5
 rejects "an unknown argument is rejected" -x
 explains "an image and -s together is an error" "not both" assets/480pwaterfall.pgm -s test_files/frames
 explains "-f without -s is an error" "only does something with -s" assets/480pwaterfall.pgm -f 10
+rejects "-f 61 is rejected (60 is the most)" -s test_files/frames -f 61
 explains "-s with no frames says how to name them" "00001.pgm, 00002.pgm" -s test_files/empty
 explains "a missing sound says which one" "Could Not Open Sound File test_files/nothere.wav" -s test_files/frames -a test_files/nothere.wav
 explains "a sound that isnt a wav says how to make one" "pcm_s16le" -s test_files/frames -a test_files/notes.txt

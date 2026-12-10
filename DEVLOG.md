@@ -81,6 +81,7 @@ sound and frames start together and restart together when the frames loop, but t
 ## Testing
 
 - `test.sh` - quick tests with good and broken files. good images keep their window open so it closes them with `kill` (SDL turns that into a normal quit) and checks what they printed.
+- at first the good-file tests only checked that a picture showed up. to see if the tests were any good we put small bugs in on purpose (16 bit bytes read backwards, the blue channel dropped, -v doing nothing, leftover pixels never converted...) and all the tests still passed. so now `PGMVIEW_TEST_PIXELS=1` makes pgmview print every pixel of a tiny image, and the tests check those colors against ones worked out by hand from the file's bytes. all 11 of those bugs get caught now.
 - windows: i didnt have a windows computer, so built the .exe on the mac with mingw (from brew) and the windows SDL2 from libsdl.org, then ran it with Wine. all tests passed. found a bug: on windows sdl2-config adds `-mwindows`, which makes a program with no console, so metrics wouldnt show up in cmd or powershell. the Makefile adds `-mconsole` there now.
 - ran it under leaks, valgrind, AddressSanitizer and ThreadSanitizer on the Mac and a Linux VM, and threw thousands of broken pgm and wav files at the decoders. nothing crashed or leaked.
 - other bugs we found on the way: the arguments were backwards (`strcmp` gives 0 when they match, easy to forget), `-t` wasnt being used properly, the Makefile didnt rebuild after changing a header, and Linux `.o` files were in git so it wouldnt build on a Mac.

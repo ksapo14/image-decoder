@@ -8,6 +8,24 @@
 #include "../include/decoder.h"
 #include "../include/wav.h"
 
+// Params: image - pgm header info | pixels - the texture's memory, already decoded | pitch - bytes in one row of pixels
+// Return: None
+// only for test.sh: with PGMVIEW_TEST_PIXELS set, prints the color of every pixel of a tiny image (up to 64 pixels),
+// so the tests can check the decoding itself and not just that something showed up
+static void print_pixels_for_tests(PGMImg *image, void *pixels, int pitch) {
+    if (getenv("PGMVIEW_TEST_PIXELS") == NULL || image->width * image->height > 64) {
+        return;
+    }
+    fprintf(stdout, "Pixels:");
+    for (int y = 0; y < image->height; y++) {
+        uint32_t *row = (uint32_t *) ((uint8_t *) pixels + (size_t) y * pitch);
+        for (int x = 0; x < image->width; x++) {
+            fprintf(stdout, " %08x", (unsigned int) row[x]);
+        }
+    }
+    fprintf(stdout, "\n");
+}
+
 // Params: image - pgm header info | file - pgm file to read from | texture - destination sdl texture | num_threads - amount of decoding threads |
 // time_decode - stores decoding time in ms | steps - amount of steps in decoding
 // Return: 0 for success, 1 if the pixels are missing (or out of memory), 2 if the texture couldnt be locked
@@ -21,6 +39,9 @@ static int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, 
         return 2;
     }
     int result = decode(image, file, pixels, pitch, num_threads, time_decode, steps);
+    if (result == 0) {
+        print_pixels_for_tests(image, pixels, pitch); // has to be before unlocking, after that the memory isnt ours to read
+    }
     SDL_UnlockTexture(texture);
     return result;
 }
