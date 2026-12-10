@@ -43,8 +43,8 @@ Bad arguments, files that aren't PGMs, files missing pixels, and images too big 
 pgmview only reads PGMs. If you give it something else (a png, jpg, gif, a color ppm, an iphone photo, a video, ...) it says what the file is and what to do with it. `make_pgm.sh` makes a gray pgm from any picture with ffmpeg:
 
 ```
-./make_pgm.sh photo.jpg    # makes photo.pgm in this folder
-./pgmview photo.pgm
+./make_pgm.sh photo.jpg    # makes assets/photo.pgm
+./pgmview assets/photo.pgm
 ```
 
 ## Playing frames like a gif
