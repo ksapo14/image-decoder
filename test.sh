@@ -2,6 +2,9 @@
 # tests pgmview with a few good and broken files
 # usage: make && ./test.sh
 
+# run from the folder test.sh is in, so ./pgmview and assets/ are found even if you start it from somewhere else
+cd "$(dirname "$0")" || exit 1
+
 # every test would just fail if pgmview isnt built yet, so say that instead
 if [ ! -x ./pgmview ] && [ ! -x ./pgmview.exe ]; then
     echo "pgmview isnt built yet, run make first"
