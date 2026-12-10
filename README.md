@@ -34,7 +34,7 @@ It prints:
 
 With `-v` every thread colors the pixels it converted (red, green, blue, yellow, cyan, pink, then around again), so you can see how the image got split up between them. It works with `-s` too.
 
-Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600, and small images are made bigger so you can see them) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
+Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600, and small or really thin images are made bigger so you can see them) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 
 Bad arguments, files that aren't PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped. 16 bit PGMs (max gray over 255) get shown as 8 bit gray, since that's what the screen shows anyway.
 

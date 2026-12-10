@@ -68,6 +68,14 @@ SDL_Window *open_window(PGMImg *image) {
         window_w *= 2;
         window_h *= 2;
     }
+    // a really thin image (like 16384 x 1) would get a window 1 pixel tall, so keep both sides at least 100
+    // (the picture keeps its shape with black bars next to it, like when you resize the window)
+    if (window_w < 100) {
+        window_w = 100;
+    }
+    if (window_h < 100) {
+        window_h = 100;
+    }
 
     return SDL_CreateWindow(
         "pgmview",
