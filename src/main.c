@@ -28,6 +28,7 @@ void print_help(void) {
     fprintf(stdout, "  -v  colors each thread's part of the image differently, to see how it got split up\n");
     fprintf(stdout, "  -h  shows this\n");
     fprintf(stdout, "esc or q closes the window\n");
+    fprintf(stdout, "to show a png, jpg or any other picture, make a pgm from it first: ./make_pgm.sh picture.png\n");
 }
 
 // turns the number after -t or -f into an int. -1 if it isnt a whole number, so 2.5 or 4abc dont get through
@@ -128,6 +129,51 @@ void explain_missing_image(char *path, Options *opt) {
     }
 }
 
+// load_image only says no, so this looks at the first bytes of the file to say what it actually is and how to
+// fix it (most kinds of files always start the same way, like a png starts with \x89PNG and a mp4 has ftyp in it)
+void explain_bad_image(FILE *file, char *path) {
+    unsigned char start[12] = { 0 };
+    rewind(file);
+    size_t got = fread(start, 1, sizeof(start), file);
+
+    char *picture = NULL; // what kind of picture it is, if its one
+    if (memcmp(start, "\x89PNG", 4) == 0) {
+        picture = "a PNG";
+    } else if (memcmp(start, "\xFF\xD8\xFF", 3) == 0) {
+        picture = "a JPEG";
+    } else if (memcmp(start, "BM", 2) == 0) {
+        picture = "a BMP";
+    } else if (memcmp(start, "II*\0", 4) == 0 || memcmp(start, "MM\0*", 4) == 0) {
+        picture = "a TIFF";
+    } else if (memcmp(start, "RIFF", 4) == 0 && memcmp(start + 8, "WEBP", 4) == 0) {
+        picture = "a WEBP";
+    } else if (memcmp(start + 4, "ftyp", 4) == 0 && (memcmp(start + 8, "hei", 3) == 0 || memcmp(start + 8, "mif1", 4) == 0 || memcmp(start + 8, "avif", 4) == 0)) {
+        picture = "a HEIC (like iphone photos)";
+    } else if (start[0] == 'P' && (start[1] == '3' || start[1] == '6')) {
+        picture = "a color PPM";
+    } else if (start[0] == 'P' && (start[1] == '1' || start[1] == '4')) {
+        picture = "a black and white PBM";
+    }
+
+    if (got == 0) {
+        fprintf(stderr, "Invalid PGM Image: %s is empty\n", path);
+    } else if (picture != NULL) {
+        fprintf(stderr, "Invalid PGM Image: %s is %s, not a pgm. make a pgm from it with: ./make_pgm.sh %s\n", path, picture, path);
+    } else if (memcmp(start, "GIF8", 4) == 0) {
+        fprintf(stderr, "Invalid PGM Image: %s is a GIF, not a pgm. make a pgm from it with: ./make_pgm.sh %s (or frames to play it with: ./make_frames.sh %s)\n", path, path, path);
+    } else if ((memcmp(start + 4, "ftyp", 4) == 0 && memcmp(start + 8, "M4A", 3) == 0)
+               || (memcmp(start, "RIFF", 4) == 0 && memcmp(start + 8, "WAVE", 4) == 0) || memcmp(start, "ID3", 3) == 0) {
+        fprintf(stderr, "Invalid PGM Image: %s is a sound, not a picture. sound goes after -a, with frames from -s (see ./pgmview -h)\n", path);
+    } else if (memcmp(start + 4, "ftyp", 4) == 0 || memcmp(start, "\x1A\x45\xDF\xA3", 4) == 0
+               || (memcmp(start, "RIFF", 4) == 0 && memcmp(start + 8, "AVI ", 4) == 0)) {
+        fprintf(stderr, "Invalid PGM Image: %s is a video. make frames and sound from it with: ./make_frames.sh %s\n", path, path);
+    } else if (start[0] == 'P' && (start[1] == '5' || start[1] == '2')) {
+        fprintf(stderr, "Invalid PGM Image: the header of %s is broken (after P5 or P2 it needs the width, height and max gray, 1 to 65535) or the image is bigger than 16384 x 16384\n", path);
+    } else {
+        fprintf(stderr, "Invalid PGM Image: %s isnt a pgm (a pgm starts with P5 or P2)\n", path);
+    }
+}
+
 // reads the arguments, loads the image, then shows it (render) or times it (benchmark)
 int main(int argc, char **argv) {
     Options opt;
@@ -152,7 +198,7 @@ int main(int argc, char **argv) {
 
     PGMImg *image = load_image(file);
     if (image == NULL) {
-        fprintf(stderr, "Invalid PGM Image\n");
+        explain_bad_image(file, path);
         fclose(file);
         return 1;
     }

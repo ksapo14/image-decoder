@@ -88,5 +88,5 @@ sound and frames start together and restart together when the frames loop, but t
 ## Ideas we didn't do
 
 - thread pool: only really helps with lots of frames (see the semaphore part)
-- color (P6) and compressed stuff like PNG: a PNG needs a whole decompressor (DEFLATE) before you even get to the pixels
+- color (P6) and compressed stuff like PNG: a PNG needs a whole decompressor (DEFLATE) before you even get to the pixels. instead pgmview looks at the first bytes of a file it cant read and says what it is (png, jpg, video, sound...) and `make_pgm.sh` turns any picture into a pgm with ffmpeg
 - following the sound's clock for frames, for long videos

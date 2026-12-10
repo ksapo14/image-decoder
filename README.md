@@ -4,7 +4,7 @@ Reads grayscale PGM images (binary P5 or plain text P2, 8 or 16 bit) with our ow
 
 ## Building
 
-You need gcc, make and SDL2, plus ffmpeg for making your own frames and sound (`make_frames.sh`).
+You need gcc, make and SDL2, plus ffmpeg for making your own frames and sound (`make_frames.sh`) or pgms (`make_pgm.sh`).
 
 - Linux: `sudo apt install libsdl2-dev ffmpeg`
 - Mac: `brew install sdl2 ffmpeg` (sdl2 installs sdl2-compat, which works the same)
@@ -37,6 +37,15 @@ With `-v` every thread colors the pixels it converted (red, green, blue, yellow,
 Then it opens the window. It starts at the image size (shrunk to fit in 1000 x 600, and small images are made bigger so you can see them) and keeps the picture's shape when you resize it. Close the window or press Esc or q to quit.
 
 Bad arguments, files that aren't PGMs, files missing pixels, and images too big for memory print an error and exit with 1. The header can be all on one line (`P5 640 480 255`) or split over a few lines, and comment lines (starting with #) in it are skipped. 16 bit PGMs (max gray over 255) get shown as 8 bit gray, since that's what the screen shows anyway.
+
+## Showing a png, jpg or any other picture
+
+pgmview only reads PGMs. If you give it something else (a png, jpg, gif, a color ppm, an iphone photo, a video, ...) it says what the file is and what to do with it. `make_pgm.sh` makes a gray pgm from any picture with ffmpeg:
+
+```
+./make_pgm.sh photo.jpg    # makes photo.pgm in this folder
+./pgmview photo.pgm
+```
 
 ## Playing frames like a gif
 
@@ -102,6 +111,6 @@ Loading (reading all the pixels from the file with one fread) is quick next to t
 ## Main Credits (not comprehensive at all)
 
 - [SDL2](https://www.libsdl.org/) for the window, the threads and the sound (zlib license)
-- [ffmpeg](https://ffmpeg.org/) makes the frames and the wav in `make_frames.sh` (you install it yourself, its not in this repo)
+- [ffmpeg](https://ffmpeg.org/) makes the frames and the wav in `make_frames.sh` and the pgm in `make_pgm.sh` (you install it yourself, its not in this repo)
 - PGM format: the [Netpbm PGM spec](https://netpbm.sourceforge.net/doc/pgm.html), which `load_image` reads
 - WAV format: [Wave File Specifications](https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html), which `load_wav` reads

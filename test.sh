@@ -89,6 +89,8 @@ printf 'P2\n# the pixels written out as numbers\n4 2\n255\n0 64 128 255\n255 128
 printf 'P5\n2 2\n65535\n\000\000\100\000\200\000\377\377' > test_files/deep.pgm
 printf 'P5\n4 4\n255\n\000\000\000' > test_files/short.pgm
 printf 'this is not a picture\n' > test_files/notes.txt
+printf '\211PNG\r\n\032\n' > test_files/photo.png # how every png starts
+printf '\000\000\000\030ftypisom' > test_files/clip.mp4 # and a mp4
 printf 'P5\n2 1\n255\n\000\377' > test_files/frames/00001.pgm
 printf 'P5\n2 1\n255\n\377\000' > test_files/frames/00002.pgm
 # a tiny wav: 8 bit, 1 channel, 8000 samples a second, 8 samples
@@ -114,6 +116,8 @@ shows "-b times 1 to 16 threads and loading" "Load:" -b -u assets/480pwaterfall.
 
 # broken files and bad arguments
 rejects "a text file is rejected" -u test_files/notes.txt
+explains "a png says to use make_pgm.sh" "make_pgm.sh" test_files/photo.png
+explains "a video says to use make_frames.sh" "make_frames.sh" test_files/clip.mp4
 rejects "missing pixels are rejected" -u test_files/short.pgm
 explains "a missing file says which one" "test_files/nothere.pgm" -u test_files/nothere.pgm
 explains "a folder says to use -s" "its a folder" test_files/frames
