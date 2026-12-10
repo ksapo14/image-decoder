@@ -19,6 +19,10 @@ if ! [[ "$fps" =~ ^[0-9]{1,2}$ ]] || [ "$fps" -lt 1 ] || [ "$fps" -gt 60 ]; then
     echo "fps has to be a whole number from 1 to 60"
     exit 1
 fi
+if ! command -v ffmpeg > /dev/null; then
+    echo "ffmpeg isnt installed, see Building in the README"
+    exit 1
+fi
 
 mkdir -p frames
 rm -f frames/*.pgm frames/sound.wav
