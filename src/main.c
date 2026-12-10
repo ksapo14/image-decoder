@@ -57,7 +57,7 @@ int clear_frames(void) {
     }
 
     struct dirent *entry;
-    char file[300];
+    char file[1100]; // frames/ plus the longest name a folder can have (1024 on mac)
     int deleted = 0;
     int failed = 0;
 
@@ -71,7 +71,7 @@ int clear_frames(void) {
         snprintf(file, sizeof(file), "frames/%s", entry->d_name);
         if (remove(file) == 0) {
             deleted++;
-        } else {
+        } else if (errno != ENOENT) { // already gone is fine, like the ._ files mac keeps next to each one on a usb drive
             fprintf(stderr, "Could Not Delete %s (%s)\n", file, strerror(errno));
             failed = 1;
         }
