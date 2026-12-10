@@ -2,6 +2,8 @@
 
 Reads grayscale PGM images (binary P5 or plain text P2, 8 or 16 bit) with our own decoder, converts the pixels to color on multiple threads straight into the window's texture, and shows the image in an SDL2 window.
 
+New to the terminal? [USER_GUIDE.pdf](USER_GUIDE.pdf) goes through everything step by step with pictures, from installing the tools to playing a video.
+
 (Most of this is adapted from the user guide.)
 
 ## Building
