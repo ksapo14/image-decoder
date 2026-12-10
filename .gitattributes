@@ -1,2 +1,0 @@
-# test.sh needs unix line endings or bash cant run it (git on windows would change them otherwise)
-*.sh text eol=lf
