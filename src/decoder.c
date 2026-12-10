@@ -259,9 +259,10 @@ int benchmark(PGMImg *image, FILE *file) {
     double first = 0.0; // the 1 thread time, to work out the speedup
     for (int c = 0; c < 5; c++) {
         double total = 0.0;
+        int steps = 0;
         for (int run = 0; run < 20; run++) {
             double time_decode = 0.0;
-            int steps = 0;
+     
             fseek(file, pixels_at, SEEK_SET);
             if (decode(image, file, out, pitch, counts[c], &time_decode, &steps) != 0) {
                 free(out);
@@ -272,9 +273,9 @@ int benchmark(PGMImg *image, FILE *file) {
         double average = total / 20;
         if (c == 0) {
             first = average;
-            fprintf(stdout, "threads   time (ms)   speedup\n"); // only once the first runs worked
+            fprintf(stdout, "threads   time (ms)   speedup  steps\n"); // only once the first runs worked
         }
-        fprintf(stdout, "%7d %11.3f %8.2fx\n", counts[c], average, first / average);
+        fprintf(stdout, "%7d %11.3f %8.2fx  %d\n", counts[c], average, first / average, steps);
     }
 
     // loading: how long reading all the pixels from the file takes (one fread, or reading the numbers for P2).
