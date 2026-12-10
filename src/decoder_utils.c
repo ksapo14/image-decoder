@@ -2,8 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// reads up to the next space, tab or newline, so a number can end either way
-// (the header can be all on one line like "P5 640 480 255" or split over a few lines).
+// a number can end with a space or a newline, since the header can be all on one line (like "P5 640 480 255") or split over a few lines.
 // the space or newline after it is left in the file, the max gray needs to know which one it was
 char *read_word(FILE *file) {
     char *output_str = malloc(32 * sizeof(char)); // numbers in a header are short
@@ -19,8 +18,6 @@ char *read_word(FILE *file) {
     return output_str;
 }
 
-// skips spaces and comments, then reads the next number of the header (width, height or max gray).
-// -1 if its not a whole number, so 640abc or a number too big for an int doesnt get through
 int read_number_from(FILE *file) {
     skip_comments(file);
     char *word = read_word(file);
@@ -33,7 +30,6 @@ int read_number_from(FILE *file) {
     return (int) value;
 }
 
-// skips spaces, newlines and comment lines (they start with #) so the next read starts at a number
 void skip_comments(FILE *file) {
     int c = fgetc(file);
     while (c == '#' || c == ' ' || c == '\t' || c == '\n' || c == '\r') {

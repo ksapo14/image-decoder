@@ -9,14 +9,18 @@
 char *read_word(FILE *file);
 
 // Params: file - the file that is getting read from
-// Return: Nothing
+// Return: None
 // Skips spaces, comments, newlines so read starts at number
 void skip_comments(FILE *file);
-int read_number_from(FILE *file); // -1 if the next thing in the header isnt a whole number
+
+// Params: file - the file that is getting read from
+// Return: the next number in the header, -1 if it isnt a whole number (so 640abc or a number too big for an int doesnt get through)
+// Skips spaces and comments, then reads the width, height or max gray
+int read_number_from(FILE *file);
 
 // Params: start - start time | end - ending time
 // Return: time in decimal milliseconds
-// How much time is elapsed from the start and end in milliseconds
+// Works out how long something took from two clock_gettime readings
 double elapsed_ms(struct timespec start, struct timespec end);
 
 #endif

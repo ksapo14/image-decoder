@@ -10,9 +10,8 @@
 
 // Params: image - pgm header info | file - pgm file to read from | texture - destination sdl texture | num_threads - amount of decoding threads |
 // time_decode - stores decoding time in ms | steps - amount of steps in decoding
-// Return: 0 for success, 1 if decoding fails, 2 lock texture does not work
-// locks the texture and decodes the image straight into its memory, so there's no second copy of the pixels.
-// returns 0 if it worked, 1 if the pixels are missing (or out of memory), 2 if the texture couldnt be locked
+// Return: 0 for success, 1 if the pixels are missing (or out of memory), 2 if the texture couldnt be locked
+// locks the texture and decodes the image straight into its memory, so there's no second copy of the pixels
 static int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, int num_threads, double *time_decode, int *steps) {
     void *pixels = NULL;
     int pitch = 0;
@@ -28,9 +27,8 @@ static int decode_into_texture(PGMImg *image, FILE *file, SDL_Texture *texture, 
 
 // Params: folder - folder containing numbered files | frame - frame number to load | first - first frame header | texture - destination texture |
 // num_threads - number of decoding threads
-// Return: 0 on success, 1 file cannot be opened, 2 if its not a pgm, isnt the same size as the first frame or cant be decoded
-// loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif.
-// returns 0 if it worked, 1 if that frame isnt there (the folder ended), 2 if its there but broken or isnt the same size as the first frame
+// Return: 0 on success, 1 if that frame isnt there (the folder ended), 2 if its there but broken or isnt the same size as the first frame
+// loads frame number frame from folder (like folder/00002.pgm) straight into the texture, for playing frames like a gif
 static int load_frame(char *folder, int frame, PGMImg *first, SDL_Texture *texture, int num_threads) {
     char path[1024]; // the folder is at most 999 long (main.c), plus /00001.pgm
     snprintf(path, sizeof(path), "%s/%05d.pgm", folder, frame);
@@ -96,10 +94,9 @@ static SDL_Window *open_window(PGMImg *image) {
 }
 
 // Params: renderer - renderer that draws the texture | image - header info
-// Return: SDL texture for image pixel data in memory
+// Return: SDL texture for image pixel data in memory, NULL if the image is bigger than the gpu allows
 // makes the texture the image gets decoded into, and draws at the image's real size so SDL scales it
-// and resizing the window keeps its shape (black bars fill the rest).
-// NULL if the image is bigger than the gpu allows (or the window/renderer failed)
+// and resizing the window keeps its shape (black bars fill the rest)
 static SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
     SDL_Texture *texture = SDL_CreateTexture(
         renderer,
@@ -115,10 +112,10 @@ static SDL_Texture *make_texture(SDL_Renderer *renderer, PGMImg *image) {
 }
 
 // Params: path - wav file to open | wav - where to store decoded sound
-// Return: SDL device id for sound playback
-// -a: decodes the wav with our own decoder (wav.c) and opens the sound card for it. only used when theres a sound,
-// so a computer with no sound card can still show images. returns 0 if something went wrong
+// Return: SDL device id for sound playback, 0 if something went wrong
 // (wav stays NULL if the file is the problem, and is loaded if just the sound card is)
+// -a: decodes the wav with our own decoder (wav.c) and opens the sound card for it. only used when theres a sound,
+// so a computer with no sound card can still show images
 static SDL_AudioDeviceID open_sound(char *path, WavSound **wav) {
     // check the file is there first, so a typo in the name doesnt look like a problem with the wav
     FILE *file = fopen(path, "rb");
@@ -164,7 +161,7 @@ static void start_sound(SDL_AudioDeviceID audio, WavSound *wav) {
 
 // Params: None
 // Return: 1 if the window got closed or esc / q was pressed, 0 otherwise
-// returns 1 if the window got closed or esc / q was pressed
+// goes through the window events that came in since the last check, without waiting for new ones
 static int window_closed(void) {
     SDL_Event event;
     int quit = 0;
@@ -193,7 +190,7 @@ static void draw(SDL_Renderer *renderer, SDL_Texture *texture) {
 // Return: 1 when user requests to close window while waiting, 0 when next frame needs rendering
 // waits until the next frame is due, going by the clock so playing doesnt slowly fall behind.
 // it waits a little at a time and checks the window in between, so at a low fps (like -f 1) closing it still
-// works right away. returns 1 if the window got closed while waiting
+// works right away
 static int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
     Uint32 due = start_ticks + frame * 1000 / fps;
     Uint32 now = SDL_GetTicks();
@@ -210,9 +207,9 @@ static int wait_for_frame(Uint32 start_ticks, int frame, int fps) {
 // Params: folder - folder containing numbered files | frame - current number of frame | start_ticks - clock to reset on loop |
 // image - pgm header info | texture - destination texture | num_threads - number of threads in decoding | audio - device for playback |
 // wav - decoded sound if audio is active
-// Return: next frame number, 1 if looping back to beginning frame
+// Return: the number of the frame thats showing now (1 after it loops back to the first frame)
 // loads the next frame of the folder. after the last one it goes back to the first like a gif,
-// and starts the clock and the sound over with it. returns the frame thats showing now
+// and starts the clock and the sound over with it
 static int next_frame(char *folder, int frame, Uint32 *start_ticks, PGMImg *image, SDL_Texture *texture, int num_threads, SDL_AudioDeviceID audio, WavSound *wav) {
     static int told = 0; // so a broken frame only gets printed once, not every time it loops
     frame++;
@@ -301,8 +298,6 @@ static void play(SDL_Renderer *renderer, SDL_Texture *texture, PGMImg *image, in
     }
 }
 
-// sets up the window, decodes the first image into it and opens the sound (-a), then plays until it's closed.
-// returns 1 if something failed
 int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, char *sound) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) { // like over ssh with no screen
         fprintf(stderr, "Could Not Open Window: %s\n", SDL_GetError());

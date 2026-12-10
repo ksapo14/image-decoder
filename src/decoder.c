@@ -110,7 +110,7 @@ static int decode_portion(void *arg) {
     return 0;
 }
 
-// Params: image - image to view dimensions from | out - argb output buffer | pitch - bytes before rows for rendering
+// Params: image - image to view dimensions from | out - argb output buffer | pitch - bytes in one row of out
 // Return: None
 // touches out once before timing. the first write to each page of the texture's memory is slow (the os has to set it up)
 // and with lots of threads they all wait on that, so this keeps Time about the conversion only.
@@ -121,11 +121,11 @@ static void touch_rows(PGMImg *image, void *out, int pitch) {
     }
 }
 
-// Params: image - image dimensions | raw - grayscale pixel buffer | out - argb output buffer | pitch - bytes before rows |
-// num_threads - number of SDL threds to start
+// Params: image - image dimensions | raw - grayscale pixel buffer | out - argb output buffer | pitch - bytes in one row of out |
+// num_threads - number of SDL threads to start
 // Return: elapsed time ms for conversion
 // splits the pixels evenly across num_threads SDL threads that each convert their own part into out,
-// then waits for all of them. returns how long that took in ms
+// then waits for all of them
 static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pitch, int num_threads) {
     SDL_Thread **threads = malloc(num_threads * sizeof(SDL_Thread *));
     DecodePortion *portion = malloc(num_threads * sizeof(DecodePortion));
@@ -172,6 +172,8 @@ static double convert_on_threads(PGMImg *image, uint8_t *raw, void *out, int pit
     return elapsed_ms(start,end);
 }
 
+// Params: value - one pixel as read from the file | maximum_g - the image's max gray
+// Return: the pixel as one byte
 // keeps a pixel from going past max gray, and turns a 16 bit one (max gray over 255) into 0 to 255.
 // with max gray up to 255 it stays as it is, the threads stretch those to 0 to 255 like for any P5
 static uint8_t fit_gray(int value, int maximum_g) {
@@ -187,9 +189,11 @@ static uint8_t fit_gray(int value, int maximum_g) {
     return (uint8_t) value;
 }
 
+// Params: image - pgm header info | file - pgm file, right where the pixels start | raw - where the pixels go, one byte each
+// Return: 0 on success, 1 if the file ends before all the pixels (or theres not enough memory)
 // reads every pixel into raw, one byte each. a normal P5 (max gray up to 255) is already like that so its one fread.
 // a 16 bit P5 has two bytes per pixel (the bigger one first) and P2 has the numbers written out as text,
-// so those get turned into one byte here, before the threads start. returns 1 if the file ends before all the pixels
+// so those get turned into one byte here, before the threads start
 static int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
     size_t count = (size_t) image->width * image->height;
 
@@ -227,6 +231,7 @@ static int read_pixels(PGMImg *image, FILE *file, uint8_t *raw) {
     return 0;
 }
 
+// read_pixels gets every pixel as one byte first, then convert_on_threads splits the converting across the threads
 int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, double *time_out, int *steps) {
 
     uint8_t *raw = malloc((size_t) (image->width * image->height) * sizeof(uint8_t));
@@ -255,8 +260,7 @@ int decode(PGMImg *image, FILE *file, void *out, int pitch, int num_threads, dou
     return 0;
 }
 
-// decodes the same image 20 times with 1, 2, 4, 8 and 16 threads and prints the average time for each,
-// so you can see how much the threads help. no window, just a table. returns 1 if the pixels cant be read
+// every run goes back to where the pixels start and decodes them again. no window, just the table
 int benchmark(PGMImg *image, FILE *file) {
     long pixels_at = ftell(file); // where the pixels start, so every run can read them again
     int pitch = image->width * sizeof(uint32_t);

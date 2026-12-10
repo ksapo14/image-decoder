@@ -308,7 +308,7 @@ int show_or_time(PGMImg *image, FILE *file, Options *opt) {
         }
         return result;
     }
-    return render(image, file, opt->num_threads, opt->folder, opt->fps, opt->sound); // decodes into the window's texture and shows it, 1 if something failed
+    return render(image, file, opt->num_threads, opt->folder, opt->fps, opt->sound);
 }
 
 // Params: argc - how many arguments there are | argv - the arguments

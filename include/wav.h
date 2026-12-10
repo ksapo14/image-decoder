@@ -13,11 +13,11 @@ typedef struct {
 } WavSound;
 
 // Params: path - path to wav file
-// Return: the wav loaded onto the structure
+// Return: the wav loaded onto the structure, NULL if it isnt an uncompressed 8 or 16 bit wav (or cant be opened)
 // Get format and data from wav file
-WavSound *load_wav(char *path); // NULL if it isnt an uncompressed 8 or 16 bit wav
+WavSound *load_wav(char *path);
 
-// Params: sound - wavsound returned by load_wav
+// Params: sound - WavSound returned by load_wav
 // Return: None
 // Clean up sound buffer and then the wavsound object itself
 void free_wav(WavSound *sound);

@@ -4,9 +4,9 @@
 #include "../include/decoder.h"
 
 // Params: image - pgm header info | file - pgm file being read from | num_threads - user inputted number of threads for decoding |
-// folder - where frames stored | fps - targer fps | sound - wav file storing sound path
-// Return: 0 with succesful playback and 1 with video, decode or wav failure
-// Decodes image or video and then renders to the screen with sound (if available and audio device registers)
-int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, char *sound); // folder and sound are "" when not used
+// folder - where frames are stored ("" when not used) | fps - target fps | sound - path to the wav file ("" when not used)
+// Return: 0 with successful playback, 1 with a video, decode or wav failure
+// Opens the window, decodes the first image into it, opens the sound (-a), then plays until the window is closed
+int render(PGMImg *image, FILE *file, int num_threads, char *folder, int fps, char *sound);
 
 #endif
